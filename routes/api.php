@@ -7,7 +7,7 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::get('/test', function () {
+Route::get('/version', function () {
     return response()->json([
         'laravel' => app()->version(),
     ]);
