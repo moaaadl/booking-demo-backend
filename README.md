@@ -13,6 +13,7 @@ Backend API for **Eventify**, built with Laravel.
 The database follows a comprehensive MCD (Modèle Conceptuel des Données) to support user management, event ticketing, and space rentals.
 
 Key tables and relationships:
+
 - **`users`**: Core authentication table (`client`, `organisateur`, `admin`).
 - **`organisateurs`**: 1-to-1 extension of `users` for event/space managers.
 - **`categories`**: Event categorization.
@@ -47,7 +48,7 @@ cd Eventify-Backend
 ### 2) Install dependencies
 
 ```bash
-composer install && npm install
+composer install
 ```
 
 ### 3) Configure environment
