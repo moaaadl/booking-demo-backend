@@ -8,6 +8,23 @@ Backend API for **Eventify**, built with Laravel.
 - MySQL
 - Composer
 
+## Database Structure
+
+The database follows a comprehensive MCD (Modèle Conceptuel des Données) to support user management, event ticketing, and space rentals.
+
+Key tables and relationships:
+- **`users`**: Core authentication table (`client`, `organisateur`, `admin`).
+- **`organisateurs`**: 1-to-1 extension of `users` for event/space managers.
+- **`categories`**: Event categorization.
+- **`espaces`**: Spaces available for rent (managed by `organisateurs`).
+- **`evenements`**: Events (managed by `organisateurs`, linked to `categories`).
+- **`reservation_espaces`**: User reservations for spaces.
+- **`reservation_tickets`**: User purchases of event tickets.
+- **`tickets`**: Individual generated tickets connected to a reservation.
+- **`qrcodes`**: Digital QR codes mapped to specific tickets.
+- **`paiements`**: Financial transactions linked to either space or ticket reservations.
+- **`notifications`**: User alerts and system messages.
+
 ## Team Setup Guide
 
 Follow these steps exactly to keep all local environments consistent.
