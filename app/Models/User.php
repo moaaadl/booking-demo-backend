@@ -53,4 +53,19 @@ class User extends Authenticatable
     {
         return $this->mot_de_passe;
     }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isOrganisateur(): bool
+    {
+        return $this->role === 'organisateur';
+    }
+
+    public function isClient(): bool
+    {
+        return $this->role === 'client';
+    }
 }
