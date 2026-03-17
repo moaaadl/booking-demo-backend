@@ -25,4 +25,21 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // --- TEST ROUTES POUR POSTMAN ---
+    
+    // Route accessible uniquement par l'ADMIN
+    // Route::get('/test/admin', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que super Admin.']);
+    // })->middleware('role:admin');
+
+    // // Route accessible uniquement par un ORGANISATEUR
+    // Route::get('/test/organisateur', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant qu\'Organisateur.']);
+    // })->middleware('role:organisateur');
+
+    // // Route accessible uniquement par un CLIENT
+    // Route::get('/test/client', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que Client.']);
+    // })->middleware('role:client');
 });
