@@ -22,6 +22,7 @@ class User extends Authenticatable
         'prenom',
         'email',
         'mot_de_passe',
+        'telephone',
         'role',
         'avatar'
     ];

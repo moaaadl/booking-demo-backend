@@ -14,8 +14,17 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8'],
+            'mot_de_passe' => ['nullable', 'string', 'min:8'],
         ]);
+
+        $plainPassword = $data['password'] ?? $data['mot_de_passe'] ?? null;
+
+        if (! $plainPassword) {
+            return response()->json([
+                'message' => 'Le champ password ou mot_de_passe est obligatoire.',
+            ], 422);
+        }
 
         $parts = preg_split('/\s+/', trim($data['name']), 2);
         $nom = $parts[0] ?? $data['name'];
@@ -25,7 +34,7 @@ class AuthController extends Controller
             'nom' => $nom,
             'prenom' => $prenom,
             'email' => $data['email'],
-            'mot_de_passe' => Hash::make($data['password']),
+            'mot_de_passe' => Hash::make($plainPassword),
             'role' => 'client',
         ]);
 
@@ -42,12 +51,21 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'password' => ['nullable', 'string'],
+            'mot_de_passe' => ['nullable', 'string'],
         ]);
+
+        $plainPassword = $data['password'] ?? $data['mot_de_passe'] ?? null;
+
+        if (! $plainPassword) {
+            return response()->json([
+                'message' => 'Le champ password ou mot_de_passe est obligatoire.',
+            ], 422);
+        }
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! Hash::check($data['password'], $user->mot_de_passe)) {
+        if (! $user || ! Hash::check($plainPassword, $user->mot_de_passe)) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
