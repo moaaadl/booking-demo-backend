@@ -23,7 +23,7 @@ class User extends Authenticatable
         'email',
         'mot_de_passe',
         'role',
-        'avatar',
+        'avatar'
     ];
 
     /**
@@ -33,7 +33,6 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'mot_de_passe',
-        'remember_token',
     ];
 
     /**
@@ -44,8 +43,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'mot_de_passe' => 'hashed',
         ];
     }
 
