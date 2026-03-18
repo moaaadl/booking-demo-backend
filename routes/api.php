@@ -1,7 +1,13 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Auth\PasswordResetController;
+
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.store');
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -17,4 +23,28 @@ Route::get('/home', function (){
     return response()->json([
         'Chef Project' => 'Moaad',
     ]);
+});
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    // --- TEST ROUTES POUR POSTMAN ---
+    
+    // Route accessible uniquement par l'ADMIN
+    // Route::get('/test/admin', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que super Admin.']);
+    // })->middleware('role:admin');
+
+    // // Route accessible uniquement par un ORGANISATEUR
+    // Route::get('/test/organisateur', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant qu\'Organisateur.']);
+    // })->middleware('role:organisateur');
+
+    // // Route accessible uniquement par un CLIENT
+    // Route::get('/test/client', function () {
+    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que Client.']);
+    // })->middleware('role:client');
 });
