@@ -23,7 +23,8 @@ class User extends Authenticatable
         'email',
         'mot_de_passe',
         'role',
-        'avatar'
+        'avatar',
+        'google_id',
     ];
 
     /**
