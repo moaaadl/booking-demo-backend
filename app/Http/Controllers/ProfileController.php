@@ -19,7 +19,9 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'telephone' => $user->telephone,
                 'avatar' => $user->avatar,
-                'avatar_url' => $user->avatar ? asset('storage/' . $user->avatar) : null,
+                'avatar_url' => $user->avatar 
+                    ? (str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . $user->avatar)) 
+                    : null,
             ],
         ]);
     }
@@ -58,7 +60,9 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'telephone' => $user->telephone,
                 'avatar' => $user->avatar,
-                'avatar_url' => $user->avatar ? asset('storage/' . $user->avatar) : null,
+                'avatar_url' => $user->avatar 
+                    ? (str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . $user->avatar)) 
+                    : null,
             ],
         ]);
     }
