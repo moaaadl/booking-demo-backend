@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('prenom');
             $table->string('email')->unique();
             $table->string('mot_de_passe')->nullable();
+            $table->string('telephone')->nullable();
             $table->enum('role', ['client', 'organisateur', 'admin'])->default('client');
             $table->string('avatar')->nullable();
             $table->string('google_id')->nullable();
