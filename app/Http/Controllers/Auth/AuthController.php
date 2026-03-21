@@ -4,81 +4,60 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['nullable', 'string', 'min:8'],
-            'mot_de_passe' => ['nullable', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.required' => 'Le champ password est obligatoire.',
+            // 'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
         ]);
-
-        $plainPassword = $data['password'] ?? $data['mot_de_passe'] ?? null;
-
-        if (! $plainPassword) {
-            return response()->json([
-                'message' => 'Le champ password ou mot_de_passe est obligatoire.',
-            ], 422);
-        }
-
-        $parts = preg_split('/\s+/', trim($data['name']), 2);
-        $nom = $parts[0] ?? $data['name'];
-        $prenom = $parts[1] ?? '';
 
         $user = User::create([
-            'nom' => $nom,
-            'prenom' => $prenom,
+            'name' => $data['name'],
             'email' => $data['email'],
-            'mot_de_passe' => Hash::make($plainPassword),
+            'password' => Hash::make($data['password']),
             'role' => 'client',
         ]);
-
-        $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'message' => 'User registered successfully.',
             'user' => $user,
-            'token' => $token,
+            'token' => $user->createToken('auth_token')->plainTextToken,
         ], 201);
     }
 
-    public function login(Request $request)
+    public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['nullable', 'string'],
-            'mot_de_passe' => ['nullable', 'string'],
+            'password' => ['required', 'string']
+        ], [
+            'password.required' => 'Le champ password est obligatoire.',
         ]);
-
-        $plainPassword = $data['password'] ?? $data['mot_de_passe'] ?? null;
-
-        if (! $plainPassword) {
-            return response()->json([
-                'message' => 'Le champ password ou mot_de_passe est obligatoire.',
-            ], 422);
-        }
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! Hash::check($plainPassword, $user->mot_de_passe)) {
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
-
-        $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'message' => 'Login successful.',
             'user' => $user,
-            'token' => $token,
+            'token' => $user->createToken('auth_token')->plainTextToken,
         ]);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): JsonResponse
     {
         if (! $request->user()) {
             return response()->json(['message' => 'Unauthenticated.'], 401);

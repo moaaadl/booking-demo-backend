@@ -54,10 +54,9 @@ class GoogleAuthController extends Controller
             $nameParts = preg_split('/\s+/', trim($googleUser->getName()), 2);
 
             $user = User::create([
-                'nom' => $nameParts[0] ?? $googleUser->getName(),
-                'prenom' => $nameParts[1] ?? '',
+                'name' => $googleUser->getName(),
                 'email' => $googleUser->getEmail(),
-                'mot_de_passe' => Hash::make(Str::random(24)),
+                'password' => Hash::make(Str::random(24)),
                 'role' => 'client',
                 'avatar' => $googleUser->getAvatar(),
                 'google_id' => $googleUser->getId(),
@@ -68,8 +67,7 @@ class GoogleAuthController extends Controller
 
         $userData = json_encode([
             'id' => $user->id,
-            'nom' => $user->nom,
-            'prenom' => $user->prenom,
+            'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
             'avatar' => $user->avatar,
