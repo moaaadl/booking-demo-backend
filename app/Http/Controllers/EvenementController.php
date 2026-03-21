@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Evenement;
 use Illuminate\Http\Request;
+use App\Http\Resources\EventResource;
 
 class EvenementController extends Controller
 {
@@ -46,6 +47,6 @@ class EvenementController extends Controller
         $perPage = $request->input('per_page', 15);
         $events = $query->paginate($perPage);
 
-        return response()->json($events);
+        return EventResource::collection($events);
     }
 }
