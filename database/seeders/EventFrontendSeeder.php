@@ -22,9 +22,8 @@ class EventFrontendSeeder extends Seeder
         $organisateurUser = User::firstOrCreate(
             ["email" => "organisateur@eventify.com"],
             [
-                "nom" => "Event",
-                "prenom" => "Manager",
-                "mot_de_passe" => bcrypt("password123"),
+                "name" => "Event Manager",
+                "password" => bcrypt("password123"),
                 "role" => "organisateur",
             ],
         );
