@@ -15,9 +15,8 @@ class RoleTestSeeder extends Seeder
         \App\Models\User::firstOrCreate(
             ['email' => 'admin@eventify.com'],
             [
-                'nom' => 'System',
-                'prenom' => 'Admin',
-                'mot_de_passe' => \Illuminate\Support\Facades\Hash::make('password123'),
+                'name' => 'System Admin',
+                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                 'role' => 'admin'
             ]
         );
@@ -25,9 +24,8 @@ class RoleTestSeeder extends Seeder
         $organizer = \App\Models\User::firstOrCreate(
             ['email' => 'organisateur@eventify.com'],
             [
-                'nom' => 'Event',
-                'prenom' => 'Manager',
-                'mot_de_passe' => \Illuminate\Support\Facades\Hash::make('password123'),
+                'name' => 'Event Manager',
+                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                 'role' => 'organisateur'
             ]
         );
@@ -41,9 +39,8 @@ class RoleTestSeeder extends Seeder
         \App\Models\User::firstOrCreate(
             ['email' => 'client@eventify.com'],
             [
-                'nom' => 'Happy',
-                'prenom' => 'Client',
-                'mot_de_passe' => \Illuminate\Support\Facades\Hash::make('password123'),
+                'name' => 'Happy Client',
+                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                 'role' => 'client'
             ]
         );
