@@ -18,12 +18,13 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'nom',
-        'prenom',
+        'name',
         'email',
-        'mot_de_passe',
+        'password',
+        'phone',
         'role',
         'avatar',
+        'google_id',
     ];
 
     /**
@@ -32,8 +33,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
-        'mot_de_passe',
-        'remember_token',
+        'password',
     ];
 
     /**
@@ -44,7 +44,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -52,5 +51,20 @@ class User extends Authenticatable
     public function getAuthPassword(): string
     {
         return $this->mot_de_passe;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isOrganisateur(): bool
+    {
+        return $this->role === 'organisateur';
+    }
+
+    public function isClient(): bool
+    {
+        return $this->role === 'client';
     }
 }

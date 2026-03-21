@@ -83,16 +83,29 @@ php artisan test
 
 If these commands run successfully, setup is complete.
 
-## Daily Team Workflow
+## Team Workflow
 
-Before starting work each day:
+1. Sync with latest `main`
 
-```bash
-git pull origin main
-composer install
-php artisan migrate
-php artisan serve
-```
+    ```bash
+    git pull origin main
+    ```
+
+2. Create a branch:
+    ```bash
+    git checkout -b [YourName]-dev
+    ```
+3. Make changes and commit:
+    ```bash
+    git add .
+    git commit -m "type: short description"
+    ```
+4. Push branch:
+    ```bash
+    git push origin [YourName]-dev
+    ```
+5. Open a **Merge Request** to `Dev`
+6. Address review comments, then merge
 
 ## Troubleshooting
 
