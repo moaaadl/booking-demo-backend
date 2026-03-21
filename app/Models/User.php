@@ -18,11 +18,10 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'nom',
-        'prenom',
+        'name',
         'email',
-        'mot_de_passe',
-        'telephone',
+        'password',
+        'phone',
         'role',
         'avatar',
         'google_id',
@@ -34,7 +33,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
-        'mot_de_passe',
+        'password',
     ];
 
     /**
@@ -45,7 +44,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'mot_de_passe' => 'hashed',
+            'password' => 'hashed',
         ];
     }
 
