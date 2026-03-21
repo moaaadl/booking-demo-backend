@@ -3,42 +3,50 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\EvenementController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\PasswordResetController;
 
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email');
-Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.store');
+Route::post("/forgot-password", [
+    PasswordResetController::class,
+    "sendResetLinkEmail",
+])->name("password.email");
+Route::post("/reset-password", [PasswordResetController::class, "reset"])->name(
+    "password.store",
+);
 
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
-Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
+Route::get("/auth/google/redirect", [GoogleAuthController::class, "redirect"]);
+Route::get("/auth/google/callback", [GoogleAuthController::class, "callback"]);
 
-Route::get('/user', function (Request $request) {
+Route::get("/user", function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+})->middleware("auth:sanctum");
 
-Route::get('/version', function () {
+Route::get("/events", [EvenementController::class, "index"]);
+
+Route::get("/version", function () {
     return response()->json([
-        'laravel' => app()->version(),
+        "laravel" => app()->version(),
     ]);
 });
 
-Route::get('/home', function (){
+Route::get("/home", function () {
     return response()->json([
-        'Chef Project' => 'Moaad',
+        "Chef Project" => "Moaad",
     ]);
 });
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post("/register", [AuthController::class, "register"]);
+Route::post("/login", [AuthController::class, "login"]);
 
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/profile', [ProfileController::class, 'show']);
-    Route::post('/profile', [ProfileController::class, 'update']);
+Route::middleware("auth:sanctum")->group(function () {
+    Route::post("/logout", [AuthController::class, "logout"]);
+    Route::get("/profile", [ProfileController::class, "show"]);
+    Route::post("/profile", [ProfileController::class, "update"]);
 
     // --- TEST ROUTES POUR POSTMAN ---
-    
+
     // Route accessible uniquement par l'ADMIN
     // Route::get('/test/admin', function () {
     //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que super Admin.']);
