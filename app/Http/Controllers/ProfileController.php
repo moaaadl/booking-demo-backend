@@ -15,9 +15,9 @@ class ProfileController extends Controller
         return response()->json([
             'user' => [
                 'id' => $user->id,
-                'nom' => $user->nom,
+                'name' => $user->name,
                 'email' => $user->email,
-                'telephone' => $user->telephone,
+                'phone' => $user->phone,
                 'avatar' => $user->avatar,
                 'avatar_url' => $user->avatar 
                     ? (str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . $user->avatar)) 
@@ -31,9 +31,9 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'nom' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'telephone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:20'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
 
@@ -46,9 +46,9 @@ class ProfileController extends Controller
         }
 
         $user->update([
-            'nom' => $data['nom'],
+            'name' => $data['name'],
             'email' => $data['email'],
-            'telephone' => $data['telephone'] ?? null,
+            'phone' => $data['phone'] ?? null,
             'avatar' => $data['avatar'] ?? $user->avatar,
         ]);
 
@@ -56,9 +56,9 @@ class ProfileController extends Controller
             'message' => 'Profil mis à jour avec succès.',
             'user' => [
                 'id' => $user->id,
-                'nom' => $user->nom,
+                'name' => $user->name,
                 'email' => $user->email,
-                'telephone' => $user->telephone,
+                'phone' => $user->phone,
                 'avatar' => $user->avatar,
                 'avatar_url' => $user->avatar 
                     ? (str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . $user->avatar)) 
