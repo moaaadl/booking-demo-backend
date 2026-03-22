@@ -16,8 +16,8 @@ class EvenementController extends Controller
      */
     public function index(Request $request)
     {
-        // Eager load the category so the Frontend can display the category name on the card label
-        $query = Evenement::with('categorie');
+        // Eager load the category and organizer
+        $query = Evenement::with(['categorie', 'organisateur']);
 
         // 1. Category filter (Support both ID and category slug e.g. "musique")
         if ($request->has('category')) {
@@ -48,5 +48,18 @@ class EvenementController extends Controller
         $events = $query->paginate($perPage);
 
         return EventResource::collection($events);
+    }
+
+    /**
+     * Display the specified event.
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function show($id)
+    {
+        $event = Evenement::with(['categorie', 'organisateur'])->findOrFail($id);
+
+        return new EventResource($event);
     }
 }

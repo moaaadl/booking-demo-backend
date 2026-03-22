@@ -24,6 +24,7 @@ Route::get("/user", function (Request $request) {
 })->middleware("auth:sanctum");
 
 Route::get("/events", [EvenementController::class, "index"]);
+Route::get("/events/{id}", [EvenementController::class, "show"]);
 
 Route::get("/version", function () {
     return response()->json([
