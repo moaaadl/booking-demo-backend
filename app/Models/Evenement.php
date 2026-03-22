@@ -13,4 +13,12 @@ class Evenement extends Model
     {
         return $this->belongsTo(\App\Models\Categorie::class, 'categorie_id');
     }
+
+    /**
+     * Get the organizer (User) that owns the event.
+     */
+    public function organisateur()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'organisateur_id');
+    }
 }
