@@ -15,13 +15,18 @@ class EventResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'          => $this->id,
-            'title'       => $this->titre,
-            'category'    => $this->categorie ? $this->categorie->nom : null,
-            'date'        => $this->date_debut,
-            'city'        => $this->ville,
-            'price'       => $this->prix,
-            'cover_image' => $this->image,
+            'id'              => $this->id,
+            'title'           => $this->titre,
+            'category'        => $this->categorie ? $this->categorie->nom : null,
+            'date'            => \Carbon\Carbon::parse($this->date_debut)->format('Y-m-d'),
+            'time'            => \Carbon\Carbon::parse($this->date_debut)->format('H:i'),
+            'venue'           => $this->lieu,
+            'address'         => $this->ville,
+            'city'            => $this->ville,
+            'remaining_seats' => $this->capacite,
+            'price'           => $this->prix,
+            'organizer'       => $this->organisateur ? $this->organisateur->name : null,
+            'cover_image'     => $this->image,
         ];
     }
 }
