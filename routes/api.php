@@ -29,7 +29,9 @@ Route::get("/user", function (Request $request) {
 Route::get("/events", [EvenementController::class, "index"]);
 Route::get("/events/{id}", [EvenementController::class, "show"]);
 
+Route::get("/spaces", [SpaceController::class, "index"]);
 Route::get("/spaces/{id}", [SpaceController::class, "show"]);
+Route::get("/spaces/{id}/booked-dates", [SpaceController::class, "bookedDates"]);
 
 Route::post("/space-reservations", [ReservationEspaceController::class, "store"]);
 Route::post("/space-reservations/{id}/checkout", [ReservationEspaceController::class, "checkout"]);
