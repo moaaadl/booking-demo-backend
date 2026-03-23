@@ -7,6 +7,7 @@ use App\Http\Controllers\EvenementController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\PasswordResetController;
+use \App\Http\Controllers\Api\ReservationController;
 
 Route::post("/forgot-password", [
     PasswordResetController::class,
@@ -45,6 +46,9 @@ Route::middleware("auth:sanctum")->group(function () {
     Route::post("/logout", [AuthController::class, "logout"]);
     Route::get("/profile", [ProfileController::class, "show"]);
     Route::post("/profile", [ProfileController::class, "update"]);
+
+    Route::post("/reservations", [ReservationController::class, "store"]);
+    Route::get("/reservations/{id}/ticket/download", [ReservationController::class, "download"]);
 
     // --- TEST ROUTES POUR POSTMAN ---
 
