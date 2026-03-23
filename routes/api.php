@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\PasswordResetController;
 use \App\Http\Controllers\Api\ReservationController;
+use \App\Http\Controllers\Api\SpaceController;
+use \App\Http\Controllers\Api\ReservationEspaceController;
 
 Route::post("/forgot-password", [
     PasswordResetController::class,
@@ -26,6 +28,11 @@ Route::get("/user", function (Request $request) {
 
 Route::get("/events", [EvenementController::class, "index"]);
 Route::get("/events/{id}", [EvenementController::class, "show"]);
+
+Route::get("/spaces/{id}", [SpaceController::class, "show"]);
+
+Route::post("/space-reservations", [ReservationEspaceController::class, "store"]);
+Route::post("/space-reservations/{id}/checkout", [ReservationEspaceController::class, "checkout"]);
 
 Route::get("/version", function () {
     return response()->json([
