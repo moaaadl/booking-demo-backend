@@ -21,4 +21,9 @@ class Evenement extends Model
     {
         return $this->belongsTo(\App\Models\User::class, 'organisateur_id');
     }
+
+    public function reservationTickets()
+    {
+        return $this->hasMany(ReservationTicket::class, 'evenement_id');
+    }
 }
