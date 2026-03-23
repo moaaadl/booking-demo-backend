@@ -53,6 +53,8 @@ Route::middleware("auth:sanctum")->group(function () {
     Route::post("/logout", [AuthController::class, "logout"]);
     Route::get("/profile", [ProfileController::class, "show"]);
     Route::post("/profile", [ProfileController::class, "update"]);
+    Route::post("/change-password", [ProfileController::class, "changePassword"]);
+    Route::put("/profile/notifications", [ProfileController::class, "updateNotifications"]);
 
     Route::post("/reservations", [ReservationController::class, "store"]);
     Route::get("/reservations/{id}/ticket/download", [ReservationController::class, "download"]);
