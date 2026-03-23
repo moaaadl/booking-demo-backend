@@ -22,6 +22,8 @@ class SpaceAmenitiesSeeder extends Seeder
             'type' => 'Bureau',
             'capacite' => 20,
             'adresse' => 'Boulevard Mohammed V',
+            'latitude' => 33.5731,
+            'longitude' => -7.5898,
         ]);
 
         // Ajouter des équipements (amenities)
