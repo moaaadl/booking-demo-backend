@@ -25,7 +25,7 @@ class EventResource extends JsonResource
             'city'            => $this->ville,
             'lat'             => $this->latitude ? (float) $this->latitude : null,
             'lng'             => $this->longitude ? (float) $this->longitude : null,
-            'remaining_seats' => $this->capacite,
+            'remaining_seats' => $this->capacite - $this->reservationTickets()->where('statut', '!=', 'annule')->sum('nb_tickets'),
             'price'           => $this->prix,
             'organizer'       => $this->organisateur ? $this->organisateur->name : null,
             'cover_image'     => $this->image,
