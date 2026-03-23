@@ -27,6 +27,8 @@ Route::get("/user", function (Request $request) {
 Route::get("/events", [EvenementController::class, "index"]);
 Route::get("/events/{id}", [EvenementController::class, "show"]);
 
+Route::get("/discover", [\App\Http\Controllers\Api\DiscoverController::class, "index"]);
+
 Route::get("/version", function () {
     return response()->json([
         "laravel" => app()->version(),
