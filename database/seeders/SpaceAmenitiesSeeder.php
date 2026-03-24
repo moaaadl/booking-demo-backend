@@ -18,8 +18,9 @@ class SpaceAmenitiesSeeder extends Seeder
             $user = \App\Models\User::firstOrCreate(
                 ['email' => 'orga_espace@example.com'],
                 [
-                    'name' => 'Organisateur Espace',
-                    'password' => bcrypt('password'),
+                    'nom' => 'Organisateur',
+                    'prenom' => 'Espace',
+                    'mot_de_passe' => bcrypt('password'),
                     'role' => 'organisateur',
                 ]
             );

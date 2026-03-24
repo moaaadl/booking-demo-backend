@@ -19,10 +19,18 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name' => 'Test User',
+            'nom' => 'User',
+            'prenom' => 'Test',
             'email' => 'moadlobi@gmail.com',
-            'password' => Hash::make('password'),
+            'mot_de_passe' => Hash::make('password'),
             'role' => 'client',
+        ]);
+
+        $this->call([
+            RoleTestSeeder::class,
+            EventFrontendSeeder::class,
+            SpaceAmenitiesSeeder::class,
+            EvenementLocationSeeder::class,
         ]);
     }
 }

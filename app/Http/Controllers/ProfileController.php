@@ -132,4 +132,19 @@ class ProfileController extends Controller
             'notifications' => $user->notifications,
         ]);
     }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        
+        // Revoke all tokens for Sanctum to log them out
+        $user->tokens()->delete();
+
+        // Soft delete the user
+        $user->delete();
+
+        return response()->json([
+            'message' => 'Compte supprimé avec succès.',
+        ]);
+    }
 }

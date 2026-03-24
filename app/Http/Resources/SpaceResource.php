@@ -24,6 +24,8 @@ class SpaceResource extends JsonResource
             'address'       => $this->adresse,
             'city'          => $this->city,
             'price_per_day' => $this->price_per_day,
+            'type'          => $this->type,
+            'capacite'      => $this->capacite,
             'description'   => $this->description,
             'photos'        => $photos,
             'cover_image'   => is_array($photos) && count($photos) > 0 ? $photos[0] : null,
