@@ -18,13 +18,18 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'password.required' => 'Le champ password est obligatoire.',
-            // 'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
         ]);
 
+        // Split name into prenom and nom (approximative)
+        $nameParts = explode(' ', $data['name'], 2);
+        $prenom = $nameParts[0];
+        $nom = $nameParts[1] ?? '';
+
         $user = User::create([
-            'name' => $data['name'],
+            'prenom' => $prenom,
+            'nom' => $nom,
             'email' => $data['email'],
-            'password' => Hash::make($data['password']),
+            'mot_de_passe' => $data['password'],
             'role' => 'client',
         ]);
 
@@ -46,7 +51,8 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        // Using mot_de_passe because that's the column name in DB
+        if (! $user || ! Hash::check($data['password'], $user->mot_de_passe)) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
