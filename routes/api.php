@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use \App\Http\Controllers\Api\ReservationController;
 use \App\Http\Controllers\Api\SpaceController;
 use \App\Http\Controllers\Api\ReservationEspaceController;
+use \App\Http\Controllers\Api\UserReservationController;
 
 Route::post("/forgot-password", [
     PasswordResetController::class,
@@ -59,6 +60,7 @@ Route::middleware("auth:sanctum")->group(function () {
     Route::put("/profile/notifications", [ProfileController::class, "updateNotifications"]);
     Route::delete("/user", [ProfileController::class, "destroy"]);
 
+    Route::get("/user/reservations", [UserReservationController::class, "index"]);
     Route::post("/reservations", [ReservationController::class, "store"]);
     Route::get("/reservations/{id}/ticket/download", [ReservationController::class, "download"]);
 
