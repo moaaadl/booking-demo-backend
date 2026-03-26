@@ -112,9 +112,9 @@ class SpaceAmenitiesSeeder extends Seeder
                 'latitude' => 35.780654,
                 'longitude' => -5.812365,
                 'photos' => json_encode([
-                    'https://images.unsplash.com/photo-1592504781440-ad2792c300ff?auto=format&fit=crop&q=80',
-                    'https://images.unsplash.com/photo-1579455353591-9e8c467a21be?auto=format&fit=crop&q=80',
-                    'https://images.unsplash.com/photo-1572097561439-d8dfa7321016?auto=format&fit=crop&q=80'
+                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1',
+                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1',
+                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1'
                 ]),
                 'amenities' => [
                     ['icon' => 'wine', 'label' => 'Bar', 'value' => 'Bar complet aménagé'],
