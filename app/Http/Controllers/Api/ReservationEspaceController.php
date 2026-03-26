@@ -17,7 +17,7 @@ class ReservationEspaceController extends Controller
     {
         $validated = $request->validate([
             'space_id' => 'required|exists:espaces,id',
-            'start_date' => 'required|date|after:today',
+            'start_date' => 'required|date|after_or_equal:today',
             'duration' => 'required|integer|min:1',
         ]);
 
@@ -49,7 +49,7 @@ class ReservationEspaceController extends Controller
         $total = ($space->price_per_day * $validated['duration']) + 20;
 
         $reservation = ReservationEspace::create([
-            'user_id' => Auth::id() ?? 1, // Fallback to 1 for testing if not auth
+            'user_id' => Auth::id(),
             'espace_id' => $space->id,
             'reference' => 'RES-' . strtoupper(Str::random(8)),
             'date_debut' => $startDate->toDateString(),

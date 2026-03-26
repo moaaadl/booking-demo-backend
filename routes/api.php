@@ -34,9 +34,6 @@ Route::get("/spaces", [SpaceController::class, "index"]);
 Route::get("/spaces/{id}", [SpaceController::class, "show"]);
 Route::get("/spaces/{id}/booked-dates", [SpaceController::class, "bookedDates"]);
 
-Route::post("/space-reservations", [ReservationEspaceController::class, "store"]);
-Route::post("/space-reservations/{id}/checkout", [ReservationEspaceController::class, "checkout"]);
-
 Route::get("/version", function () {
     return response()->json([
         "laravel" => app()->version(),
@@ -59,7 +56,8 @@ Route::middleware("auth:sanctum")->group(function () {
 
     Route::get("/user/reservations", [UserReservationController::class, "index"]);
     Route::post("/reservations", [ReservationController::class, "store"]);
-    Route::get("/reservations/{id}/ticket/download", [ReservationController::class, "download"]);
+    Route::post("/space-reservations", [ReservationEspaceController::class, "store"]);
+    Route::post("/space-reservations/{id}/checkout", [ReservationEspaceController::class, "checkout"]);
 
     // --- TEST ROUTES POUR POSTMAN ---
 
