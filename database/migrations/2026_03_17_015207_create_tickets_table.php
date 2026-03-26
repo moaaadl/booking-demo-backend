@@ -11,11 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('qrcodes', function (Blueprint $table) {
+        Schema::create('tickets', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('ticket_id')->constrained('tickets');
-            $table->text('data');
-            $table->string('image_path')->nullable();
+            $table->foreignId('reservation_id')->constrained('reservation_tickets');
+            $table->string('numero')->unique();
+            $table->enum('statut', ['valide', 'utilise', 'annule'])->default('valide');
+            $table->string('image_path_qr_code')->nullable();
             $table->timestamps();
         });
     }
@@ -25,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('qrcodes');
+        Schema::dropIfExists('tickets');
     }
 };
