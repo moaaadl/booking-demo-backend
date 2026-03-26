@@ -48,21 +48,18 @@ class ReservationController extends Controller
             // Create Tickets
             for ($i = 0; $i < $validated['nb_tickets']; $i++) {
                 \App\Models\Ticket::create([
-                    'reservation_ticket_id' => $reservation->id,
-                    'uuid' => (string)\Illuminate\Support\Str::uuid(),
+                    'reservation_id' => $reservation->id,
                     'numero' => 'TKT-' . strtoupper(\Illuminate\Support\Str::random(8)),
                     'statut' => 'valide',
                 ]);
             }
 
-            // Create Paiements row
-            \App\Models\Paiement::create([
-                'reservation_ticket_id' => $reservation->id,
-                'reference_transaction' => 'TXN-' . strtoupper(\Illuminate\Support\Str::random(12)), // Dummy or pending
+            // Create Paiement row
+            \App\Models\PaiementEvenement::create([
+                'reservation_id' => $reservation->id,
                 'montant' => $montantTotal,
                 'methode' => $validated['methode_paiement'],
                 'statut' => 'en_attente',
-                'type_reservation' => 'ticket',
             ]);
 
             \Illuminate\Support\Facades\DB::commit();
