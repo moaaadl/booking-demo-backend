@@ -41,9 +41,13 @@ class GoogleAuthController extends Controller
         $driver = Socialite::driver('google');
         $googleUser = $driver->stateless()->user();
 
-        $user = User::where('google_id', $googleUser->getId())
-                    ->orWhere('email', $googleUser->getEmail())
-                    ->first();
+        // First, try to find the user by google_id
+        $user = User::where('google_id', $googleUser->getId())->first();
+
+        // If not found by google_id, try to find by email
+        if (!$user) {
+            $user = User::where('email', $googleUser->getEmail())->first();
+        }
 
         if ($user) {
             $user->update([
@@ -52,11 +56,14 @@ class GoogleAuthController extends Controller
             ]);
         } else {
             $nameParts = preg_split('/\s+/', trim($googleUser->getName()), 2);
+            $prenom = $nameParts[0] ?? '';
+            $nom = $nameParts[1] ?? '';
 
             $user = User::create([
-                'name' => $googleUser->getName(),
+                'prenom' => $prenom,
+                'nom' => $nom,
                 'email' => $googleUser->getEmail(),
-                'password' => Hash::make(Str::random(24)),
+                'mot_de_passe' => Hash::make(Str::random(24)),
                 'role' => 'client',
                 'avatar' => $googleUser->getAvatar(),
                 'google_id' => $googleUser->getId(),

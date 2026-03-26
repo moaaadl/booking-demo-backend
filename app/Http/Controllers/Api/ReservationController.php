@@ -67,13 +67,19 @@ class ReservationController extends Controller
 
             \Illuminate\Support\Facades\DB::commit();
 
-            // Generate QR code base64 string
-            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('png')->size(200)->generate($reservation->reference);
-            $qrCodeBase64 = 'data:image/png;base64,' . base64_encode($qrCode);
-
-            // Store it in the reservation
-            $reservation->qr_code = $qrCodeBase64;
-            $reservation->save();
+            // Generate QR code as SVG (no imagick needed)
+            try {
+                $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->generate($reservation->reference);
+                $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
+                $reservation->qr_code = $qrCodeBase64;
+                $reservation->save();
+            } catch (\Exception $qrException) {
+                // QR code generation failed, but reservation is still valid
+                \Illuminate\Support\Facades\Log::warning('QR code generation failed', [
+                    'reservation_id' => $reservation->id,
+                    'error' => $qrException->getMessage()
+                ]);
+            }
 
             return response()->json([
                 'message' => 'Reservation created successfully',
@@ -83,6 +89,12 @@ class ReservationController extends Controller
         }
         catch (\Exception $e) {
             \Illuminate\Support\Facades\DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('Reservation failed', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
             return response()->json([
                 'message' => 'Reservation failed',
                 'error' => $e->getMessage()
