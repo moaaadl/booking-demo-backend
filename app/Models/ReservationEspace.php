@@ -29,4 +29,9 @@ class ReservationEspace extends Model
     {
         return $this->belongsTo(Space::class, 'espace_id');
     }
+
+    public function paiement()
+    {
+        return $this->hasOne(PaiementEspace::class, 'reservation_espace_id');
+    }
 }
