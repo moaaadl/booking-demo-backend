@@ -112,6 +112,10 @@ class ReservationEspaceController extends Controller
             'message' => 'Paiement effectué avec succès',
             'data' => [
                 'id' => $reservation->id,
+                'reference' => $reservation->reference,
+                'montant_total' => $reservation->montant_total,
+                'date_debut' => $reservation->date_debut,
+                'date_fin' => $reservation->date_fin,
                 'status' => 'confirmed'
             ]
         ]);
