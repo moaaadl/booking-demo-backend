@@ -22,6 +22,7 @@ Route::post("/reset-password", [PasswordResetController::class, "reset"])->name(
 
 Route::get("/auth/google/redirect", [GoogleAuthController::class, "redirect"]);
 Route::get("/auth/google/callback", [GoogleAuthController::class, "callback"]);
+Route::post("/auth/google/verify", [GoogleAuthController::class, "verify"]);
 
 Route::get("/user", function (Request $request) {
     return $request->user();
