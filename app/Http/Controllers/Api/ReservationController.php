@@ -65,8 +65,8 @@ class ReservationController extends Controller
             \Illuminate\Support\Facades\DB::commit();
 
             // Generate QR code base64 string
-            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('png')->size(200)->generate($reservation->reference);
-            $qrCodeBase64 = 'data:image/png;base64,' . base64_encode($qrCode);
+            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->generate($reservation->reference);
+            $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
 
             // Store it in the reservation
             $reservation->qr_code = $qrCodeBase64;
