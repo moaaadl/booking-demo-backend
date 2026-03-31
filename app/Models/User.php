@@ -60,9 +60,24 @@ class User extends Authenticatable
         ];
     }
 
-    public function getAuthPassword(): string
+    public function organisateur()
     {
-        return $this->mot_de_passe;
+        return $this->hasOne(Organisateur::class, 'user_id');
+    }
+
+    public function reservationTickets()
+    {
+        return $this->hasMany(ReservationTicket::class, 'user_id');
+    }
+
+    public function reservationEspaces()
+    {
+        return $this->hasMany(ReservationEspace::class, 'user_id');
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class, 'user_id');
     }
 
     public function isAdmin(): bool
