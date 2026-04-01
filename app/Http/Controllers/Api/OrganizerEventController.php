@@ -26,7 +26,7 @@ class OrganizerEventController extends Controller
             ]);
         }
 
-        $query = Evenement::where('organisateur_id', $organisateur->id);
+        $query = Evenement::where('organisateur_id', $organisateur->user_id);
 
         $statusType = $request->query('status', 'all');
 
@@ -41,7 +41,7 @@ class OrganizerEventController extends Controller
         $events = $query->orderBy('created_at', 'desc')->paginate(10);
 
         // Summary Stats exactly matching frontend parameters
-        $scheduled_events = Evenement::where('organisateur_id', $organisateur->id)
+        $scheduled_events = Evenement::where('organisateur_id', $organisateur->user_id)
             ->whereIn('statut', ['planifie', 'en_cours'])
             ->count();
 
@@ -60,7 +60,7 @@ class OrganizerEventController extends Controller
         if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
 
         $event = Evenement::where('id', $id)
-            ->where('organisateur_id', $organisateur->id)
+            ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
         if (!$event) {
@@ -79,7 +79,7 @@ class OrganizerEventController extends Controller
         if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
 
         $event = Evenement::where('id', $id)
-            ->where('organisateur_id', $organisateur->id)
+            ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
         if (!$event) {
@@ -89,5 +89,65 @@ class OrganizerEventController extends Controller
         $event->update(['statut' => 'termine']); // 'termine' acts as archived in your data model
 
         return response()->json(['message' => 'Événement archivé avec succès.', 'event' => $event]);
+    }
+
+    public function uploadImage(Request $request)
+    {
+        $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
+        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240'
+        ]);
+
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('events/covers', 'public');
+            return response()->json([
+                'url' => asset('storage/' . $path)
+            ]);
+        }
+
+        return response()->json(['message' => 'Image upload failed.'], 400);
+    }
+
+    public function store(Request $request)
+    {
+        $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
+        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'cover_image' => 'nullable|url', // because we upload and get back URL
+            'category_id' => 'nullable|exists:categories,id',
+            'date_start' => 'nullable|date',
+            'date_end' => 'nullable|date|after_or_equal:date_start',
+            'capacity' => 'nullable|integer|min:1',
+            'location' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'price' => 'nullable|numeric|min:0'
+        ]);
+
+        $event = Evenement::create([
+            'organisateur_id' => $organisateur->user_id,
+            'categorie_id' => $validated['category_id'] ?? 1, // Defaulting if multi-step validation isn't strict
+            'titre' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'image' => $validated['cover_image'] ?? null,
+            'date_debut' => $validated['date_start'] ?? now(),
+            'date_fin' => $validated['date_end'] ?? now()->addDays(1),
+            'lieu' => $validated['location'] ?? 'À définir',
+            'ville' => $validated['city'] ?? 'À définir',
+            'adresse' => $validated['address'] ?? null,
+            'capacite' => $validated['capacity'] ?? 100,
+            'prix' => $validated['price'] ?? 0,
+            'statut' => 'planifie'
+        ]);
+
+        return response()->json([
+            'message' => 'Événement créé avec succès.',
+            'event' => $event
+        ]);
     }
 }

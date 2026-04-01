@@ -23,7 +23,7 @@ class OrganizerDashboardController extends Controller
             ]);
         }
 
-        $published_count = Evenement::where('organisateur_id', $organisateur->id)
+        $published_count = Evenement::where('organisateur_id', $organisateur->user_id)
             ->whereIn('statut', ['planifie', 'en_cours'])
             ->count();
 
@@ -44,7 +44,7 @@ class OrganizerDashboardController extends Controller
             return response()->json([]);
         }
 
-        $events = Evenement::where('organisateur_id', $organisateur->id)
+        $events = Evenement::where('organisateur_id', $organisateur->user_id)
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();

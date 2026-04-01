@@ -6,6 +6,24 @@ use Illuminate\Database\Eloquent\Model;
 
 class Evenement extends Model
 {
+    protected $fillable = [
+        'organisateur_id',
+        'categorie_id',
+        'titre',
+        'description',
+        'image',
+        'date_debut',
+        'date_fin',
+        'lieu',
+        'ville',
+        'adresse',
+        'latitude',
+        'longitude',
+        'capacite',
+        'prix',
+        'statut'
+    ];
+
     /**
      * Get the category that owns the event.
      */
