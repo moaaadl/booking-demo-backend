@@ -11,6 +11,8 @@ use \App\Http\Controllers\Api\ReservationController;
 use \App\Http\Controllers\Api\SpaceController;
 use \App\Http\Controllers\Api\ReservationEspaceController;
 use \App\Http\Controllers\Api\UserReservationController;
+use App\Http\Controllers\Api\OrganizerDashboardController;
+use App\Http\Controllers\Api\OrganizerEventController;
 
 Route::post("/forgot-password", [
     PasswordResetController::class,
@@ -61,20 +63,14 @@ Route::middleware("auth:sanctum")->group(function () {
     Route::post("/space-reservations", [ReservationEspaceController::class, "store"]);
     Route::post("/space-reservations/{id}/checkout", [ReservationEspaceController::class, "checkout"]);
 
-    // --- TEST ROUTES POUR POSTMAN ---
-
-    // Route accessible uniquement par l'ADMIN
-    // Route::get('/test/admin', function () {
-    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que super Admin.']);
-    // })->middleware('role:admin');
-
-    // // Route accessible uniquement par un ORGANISATEUR
-    // Route::get('/test/organisateur', function () {
-    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant qu\'Organisateur.']);
-    // })->middleware('role:organisateur');
-
-    // // Route accessible uniquement par un CLIENT
-    // Route::get('/test/client', function () {
-    //     return response()->json(['message' => 'Succès! Vous êtes connecté en tant que Client.']);
-    // })->middleware('role:client');
+    // --- ORGANIZER PORTAL ROUTES ---
+    Route::middleware('role:organisateur')->prefix('organizer')->group(function () {
+        Route::get('/dashboard', [OrganizerDashboardController::class, 'index']);
+        Route::get('/recent-events', [OrganizerDashboardController::class, 'recentEvents']);
+        Route::get('/activity-feed', [OrganizerDashboardController::class, 'activityFeed']);
+        Route::get('/events', [OrganizerEventController::class, 'index']);
+        Route::delete('/events/{id}', [OrganizerEventController::class, 'destroy']);
+        Route::put('/events/{id}/archive', [OrganizerEventController::class, 'archive']);
+        Route::get('/participants', [App\Http\Controllers\Api\OrganizerParticipantController::class, 'index']);
+    });
 });
