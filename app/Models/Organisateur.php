@@ -14,10 +14,13 @@ class Organisateur extends Model
         'company',
         'bio',
         'verified',
+        'website',
+        'notification_preferences',
     ];
 
     protected $casts = [
         'verified' => 'boolean',
+        'notification_preferences' => 'array',
     ];
 
     public function user()

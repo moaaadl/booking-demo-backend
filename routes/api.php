@@ -13,6 +13,7 @@ use \App\Http\Controllers\Api\ReservationEspaceController;
 use \App\Http\Controllers\Api\UserReservationController;
 use App\Http\Controllers\Api\OrganizerDashboardController;
 use App\Http\Controllers\Api\OrganizerEventController;
+use App\Http\Controllers\Api\OrganizerProfileController;
 
 Route::post("/forgot-password", [
     PasswordResetController::class,
@@ -65,12 +66,18 @@ Route::middleware("auth:sanctum")->group(function () {
 
     // --- ORGANIZER PORTAL ROUTES ---
     Route::middleware('role:organisateur')->prefix('organizer')->group(function () {
+        Route::get('/profile', [OrganizerProfileController::class, 'show']);
+        Route::put('/profile', [OrganizerProfileController::class, 'update']);
+        Route::put('/password', [OrganizerProfileController::class, 'updatePassword']);
         Route::get('/dashboard', [OrganizerDashboardController::class, 'index']);
         Route::get('/recent-events', [OrganizerDashboardController::class, 'recentEvents']);
         Route::get('/activity-feed', [OrganizerDashboardController::class, 'activityFeed']);
         Route::get('/events', [OrganizerEventController::class, 'index']);
+        Route::post('/events', [OrganizerEventController::class, 'store']);
+        Route::post('/events/upload-image', [OrganizerEventController::class, 'uploadImage']);
         Route::delete('/events/{id}', [OrganizerEventController::class, 'destroy']);
         Route::put('/events/{id}/archive', [OrganizerEventController::class, 'archive']);
+        Route::get('/participants/export', [App\Http\Controllers\Api\OrganizerParticipantController::class, 'export']);
         Route::get('/participants', [App\Http\Controllers\Api\OrganizerParticipantController::class, 'index']);
     });
 });
