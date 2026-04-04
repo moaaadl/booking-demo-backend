@@ -48,7 +48,7 @@ class AdminEventController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $event = Evenement::with(['organisateur.user', 'categorie', 'tickets'])
+        $event = Evenement::with(['organisateur', 'categorie', 'tickets'])
             ->findOrFail($id);
 
         return response()->json([
