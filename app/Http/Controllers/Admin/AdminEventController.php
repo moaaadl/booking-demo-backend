@@ -25,7 +25,7 @@ class AdminEventController extends Controller
         $perPage = $request->get('per_page', 15);
         $search = $request->get('search', '');
 
-        $query = Evenement::with(['organisateur', 'categorie'])
+        $query = Evenement::with(['organisateur.user', 'categorie'])
             ->when($search, function ($q) use ($search) {
                 return $q->where('titre', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
