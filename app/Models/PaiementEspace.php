@@ -14,6 +14,7 @@ class PaiementEspace extends Model
         'montant',
         'methode',
         'statut',
+        'stripe_payment_intent_id',
     ];
 
     public function reservationEspace()
