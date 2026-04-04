@@ -14,3 +14,7 @@ Route::get("/login", function () {
         401,
     );
 })->name("login");
+
+Route::get("/organisateur/portal", function () {
+    return view("organisateur.portal");
+});

@@ -64,8 +64,8 @@ class ReservationController extends Controller
 
             \Illuminate\Support\Facades\DB::commit();
 
-            // Generate QR code base64 string
-            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->generate($reservation->reference);
+            // Generate QR code as SVG (no Imagick extension needed)
+            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(200)->generate($reservation->reference);
             $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
 
             // Store it in the reservation
