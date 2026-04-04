@@ -1,0 +1,30 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('paiements_evenement', function (Blueprint $table) {
+            $table->string('stripe_payment_intent_id')->nullable()->after('montant');
+        });
+
+        Schema::table('paiements_espace', function (Blueprint $table) {
+            $table->string('stripe_payment_intent_id')->nullable()->after('montant');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('paiements_evenement', function (Blueprint $table) {
+            $table->dropColumn('stripe_payment_intent_id');
+        });
+
+        Schema::table('paiements_espace', function (Blueprint $table) {
+            $table->dropColumn('stripe_payment_intent_id');
+        });
+    }
+};

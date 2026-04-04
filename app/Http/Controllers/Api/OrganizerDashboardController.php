@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Evenement;
+use App\Models\ReservationTicket;
 use Carbon\Carbon;
 
 class OrganizerDashboardController extends Controller
@@ -23,15 +24,28 @@ class OrganizerDashboardController extends Controller
             ]);
         }
 
-        $published_count = Evenement::where('organisateur_id', $organisateur->id)
+        $eventIds = Evenement::where('organisateur_id', $organisateur->user_id)->pluck('id');
+
+        $published_count = Evenement::where('organisateur_id', $organisateur->user_id)
             ->whereIn('statut', ['planifie', 'en_cours'])
             ->count();
 
+        $total_revenue = ReservationTicket::whereIn('evenement_id', $eventIds)
+            ->where('statut', '!=', 'annule')
+            ->sum('montant_total');
+
+        $tickets_sold = ReservationTicket::whereIn('evenement_id', $eventIds)
+            ->where('statut', '!=', 'annule')
+            ->sum('nb_tickets');
+
+        $total_capacity = Evenement::where('organisateur_id', $organisateur->user_id)->sum('capacite');
+        $conversion_rate = $total_capacity > 0 ? round(($tickets_sold / $total_capacity) * 100, 1) : 0;
+
         return response()->json([
-            'published_count' => $published_count > 0 ? $published_count : 24,
-            'total_revenue' => 832450,
-            'tickets_sold' => 1247,
-            'conversion_rate' => 12.5
+            'published_count'  => $published_count,
+            'total_revenue'    => (float) $total_revenue,
+            'tickets_sold'     => (int) $tickets_sold,
+            'conversion_rate'  => $conversion_rate,
         ]);
     }
 
@@ -44,7 +58,7 @@ class OrganizerDashboardController extends Controller
             return response()->json([]);
         }
 
-        $events = Evenement::where('organisateur_id', $organisateur->id)
+        $events = Evenement::where('organisateur_id', $organisateur->user_id)
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
@@ -52,7 +66,7 @@ class OrganizerDashboardController extends Controller
         // If the organizer actually has real events in DB, format and return them.
         if ($events->isNotEmpty()) {
             $formattedEvents = $events->map(function ($event) {
-                $statusColor = '#0088FF'; // Default EN COURS
+                $statusColor = '#0088FF';
                 $uiStatus = 'EN COURS';
 
                 if ($event->statut === 'termine' || Carbon::parse($event->date_fin)->isPast()) {
@@ -65,44 +79,26 @@ class OrganizerDashboardController extends Controller
 
                 $thumbnail = $event->image ? (str_starts_with($event->image, 'http') ? $event->image : asset('storage/' . $event->image)) : '/images/event-placeholder.jpg';
 
+                $revenue = ReservationTicket::where('evenement_id', $event->id)
+                    ->where('statut', '!=', 'annule')
+                    ->sum('montant_total');
+
                 return [
-                    'id' => $event->id,
-                    'thumbnail' => $thumbnail,
-                    'name' => $event->titre,
-                    'city' => $event->ville ?: 'Lieu non spécifié',
-                    'date' => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
-                    'revenue' => rand(1500, 30000), // realistic fallback until true transaction calculations exist
-                    'status' => $uiStatus,
-                    'statusColor' => $statusColor
+                    'id'          => $event->id,
+                    'thumbnail'   => $thumbnail,
+                    'name'        => $event->titre,
+                    'city'        => $event->ville ?: 'Lieu non spécifié',
+                    'date'        => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
+                    'revenue'     => (float) $revenue,
+                    'status'      => $uiStatus,
+                    'statusColor' => $statusColor,
                 ];
             });
 
             return response()->json($formattedEvents);
         }
 
-        // Realistic Fallback if no real DB events exist yet for testing.
-        return response()->json([
-            [
-                'id' => 101,
-                'thumbnail' => '/images/event-placeholder.jpg',
-                'name' => 'Festival de Musique d\'Été',
-                'city' => 'Casablanca',
-                'date' => '15 Mars 2026',
-                'revenue' => 21805,
-                'status' => 'EN COURS',
-                'statusColor' => '#0088FF'
-            ],
-            [
-                'id' => 102,
-                'thumbnail' => '/images/event-placeholder.jpg',
-                'name' => 'Conférence Innovation Tech',
-                'city' => 'Rabat',
-                'date' => '20 Mars 2026',
-                'revenue' => 26820,
-                'status' => 'TERMINÉ',
-                'statusColor' => '#10B981'
-            ]
-        ]);
+        return response()->json([]);
     }
 
     public function activityFeed(Request $request) 

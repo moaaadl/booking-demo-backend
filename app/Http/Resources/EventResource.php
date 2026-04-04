@@ -31,6 +31,8 @@ class EventResource extends JsonResource
             'status'          => $this->statut,
             'organizer'       => $this->organisateur ? $this->organisateur->name : null,
             'cover_image'     => $this->image,
+            'review_count'    => $this->reviews_count ?? 0,
+            'avg_rating'      => $this->reviews_avg_rating ? round($this->reviews_avg_rating, 1) : 0,
         ];
     }
 }

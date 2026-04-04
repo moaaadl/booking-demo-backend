@@ -26,11 +26,9 @@ class OrganizerEventResource extends JsonResource
 
         $thumbnail = $this->image ? (str_starts_with($this->image, 'http') ? $this->image : asset('storage/' . $this->image)) : '/images/event-placeholder.jpg';
 
-        // Provide realistic fallbacks for participants parsing until reservation relation logic is cleanly implemented
         $capacity = $this->capacite > 0 ? $this->capacite : 100;
-        $participantsCount = rand((int)($capacity * 0.2), (int)($capacity * 0.95)); 
-
-        $revenue = $this->prix > 0 ? $this->prix * $participantsCount : rand(5000, 25000);
+        $participantsCount = (int) ($this->tickets_sold ?? 0);
+        $revenue = (float) ($this->revenue ?? 0);
         $isSoldOut = $participantsCount >= $capacity;
 
         return [
@@ -48,6 +46,19 @@ class OrganizerEventResource extends JsonResource
             'status' => strtolower($this->statut),
             'status_label' => $statusLabel,
             'status_color' => $statusColor,
+            // Raw fields for edit form pre-population
+            'titre' => $this->titre,
+            'description' => $this->description,
+            'cover_image' => $thumbnail,
+            'image' => $thumbnail,
+            'date_debut' => $this->date_debut,
+            'date_fin' => $this->date_fin,
+            'lieu' => $this->lieu,
+            'ville' => $this->ville,
+            'adresse' => $this->adresse,
+            'categorie_id' => $this->categorie_id,
+            'capacite' => $this->capacite,
+            'prix' => $this->prix,
         ];
     }
 }

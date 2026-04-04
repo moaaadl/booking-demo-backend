@@ -17,7 +17,9 @@ class EvenementController extends Controller
     public function index(Request $request)
     {
         // Eager load the category and organizer
-        $query = Evenement::with(['categorie', 'organisateur']);
+        $query = Evenement::with(['categorie', 'organisateur'])
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating');
 
         // 1. Category filter (Support both ID and category slug e.g. "musique")
         if ($request->has('category')) {
@@ -38,8 +40,17 @@ class EvenementController extends Controller
 
         // 3. Date filter
         if ($request->has('date')) {
-            // Assume the user wants to filter by events starting on this particular date
             $query->whereDate('date_debut', $request->input('date'));
+        }
+
+        // 4. Search by title or city
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('titre', 'like', "%{$search}%")
+                  ->orWhere('ville', 'like', "%{$search}%")
+                  ->orWhere('lieu', 'like', "%{$search}%");
+            });
         }
 
         // Fetch paginated events
@@ -58,7 +69,10 @@ class EvenementController extends Controller
      */
     public function show($id)
     {
-        $event = Evenement::with(['categorie', 'organisateur'])->findOrFail($id);
+        $event = Evenement::with(['categorie', 'organisateur'])
+            ->withCount('reviews')
+            ->withAvg('reviews', 'rating')
+            ->findOrFail($id);
 
         return new EventResource($event);
     }
