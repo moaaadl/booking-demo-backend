@@ -26,4 +26,14 @@ class Space extends Model
     {
         return $this->hasMany(Amenity::class, 'space_id');
     }
+
+    public function reservations()
+    {
+        return $this->hasMany(ReservationEspace::class, 'space_id');
+    }
+
+    public function organisateur()
+    {
+        return $this->belongsTo(\App\Models\Organisateur::class, 'organisateur_id', 'user_id');
+    }
 }

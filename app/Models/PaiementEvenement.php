@@ -13,6 +13,7 @@ class PaiementEvenement extends Model
         'montant',
         'methode',
         'statut',
+        'stripe_payment_intent_id',
     ];
 
     public function reservation()

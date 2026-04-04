@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\ReservationTicket;
 use App\Http\Resources\ReservationResource;
+use Carbon\Carbon;
 
 class UserReservationController extends Controller
 {
@@ -14,7 +15,7 @@ class UserReservationController extends Controller
         $user = $request->user();
 
         // Fetch user's ticket reservations
-        $reservations = ReservationTicket::with(['evenement'])
+        $reservations = ReservationTicket::with(['evenement', 'paiement'])
             ->where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -31,6 +32,43 @@ class UserReservationController extends Controller
                 'total_tickets' => $tickets_count,
             ],
             'data' => ReservationResource::collection($reservations)
+        ]);
+    }
+
+    public function nextEvent(Request $request)
+    {
+        $user = $request->user();
+
+        $reservation = ReservationTicket::with('evenement')
+            ->where('user_id', $user->id)
+            ->where('statut', '!=', 'annule')
+            ->whereHas('evenement', fn($q) => $q->where('date_debut', '>', now()))
+            ->orderByRaw('(SELECT date_debut FROM evenements WHERE id = evenement_id) ASC')
+            ->first();
+
+        if (!$reservation || !$reservation->evenement) {
+            return response()->json(null);
+        }
+
+        $event = $reservation->evenement;
+        $base  = rtrim(str_replace('/api', '', config('app.url', 'http://127.0.0.1:8000')), '/');
+        $image = $event->image
+            ? (str_starts_with($event->image, 'http') ? $event->image : "{$base}/storage/{$event->image}")
+            : null;
+
+        $daysUntil = (int) Carbon::now()->diffInDays(Carbon::parse($event->date_debut), false);
+
+        return response()->json([
+            'event_id'   => $event->id,
+            'title'      => $event->titre,
+            'date'       => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
+            'time'       => Carbon::parse($event->date_debut)->format('H:i'),
+            'venue'      => $event->lieu,
+            'city'       => $event->ville,
+            'image'      => $image,
+            'nb_tickets' => $reservation->nb_tickets,
+            'reference'  => $reservation->reference,
+            'days_until' => $daysUntil,
         ]);
     }
 }

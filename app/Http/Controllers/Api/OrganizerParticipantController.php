@@ -24,7 +24,7 @@ class OrganizerParticipantController extends Controller
         }
 
         $query = ReservationTicket::whereHas('evenement', function($q) use ($organisateur) {
-            $q->where('organisateur_id', $organisateur->id);
+            $q->where('organisateur_id', $organisateur->user_id);
         })->with(['user', 'evenement']);
 
         // Base Stats calculating absolute history across all events regardless of table filters
@@ -67,7 +67,7 @@ class OrganizerParticipantController extends Controller
         $participants = $query->orderBy('created_at', 'desc')->paginate(10);
 
         // Fetch events array strictly for wiring the Select Filter logic correctly
-        $events = Evenement::where('organisateur_id', $organisateur->id)
+        $events = Evenement::where('organisateur_id', $organisateur->user_id)
             ->select('id', 'titre as name')  
             ->orderBy('created_at', 'desc')
             ->get();
@@ -82,5 +82,69 @@ class OrganizerParticipantController extends Controller
             ],
             'events' => $events
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
+        if (!$organisateur) {
+            return response()->json(['message' => 'Organizer not found'], 404);
+        }
+
+        $query = ReservationTicket::whereHas('evenement', function($q) use ($organisateur) {
+            $q->where('organisateur_id', $organisateur->user_id);
+        })->with(['user', 'evenement'])->orderBy('created_at', 'desc');
+
+        if ($request->has('event_id') && $request->event_id !== 'all' && $request->event_id !== '') {
+            $query->where('evenement_id', $request->event_id);
+        }
+
+        if ($request->has('status') && $request->status !== 'all' && $request->status !== '') {
+            $query->where('statut', $request->status);
+        }
+
+        if ($request->has('search') && !empty($request->search)) {
+            $searchTerm = strtolower($request->search);
+            $query->where(function($q) use ($searchTerm) {
+                $q->whereRaw('LOWER(reference) LIKE ?', ["%{$searchTerm}%"])
+                  ->orWhereHas('user', function($userQuery) use ($searchTerm) {
+                      $userQuery->whereRaw('LOWER(name) LIKE ?', ["%{$searchTerm}%"])
+                                ->orWhereRaw('LOWER(email) LIKE ?', ["%{$searchTerm}%"]);
+                  });
+            });
+        }
+
+        $participants = $query->get();
+
+        $headers = [
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=participants_export_" . date('Y_m_d_H_i') . ".csv",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $callback = function() use ($participants) {
+            $file = fopen('php://output', 'w');
+            
+            // Add UTF-8 BOM for Excel support
+            fputs($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            
+            fputcsv($file, ['Nom', 'Référence', 'E-mail', 'Billets', 'Date', 'Statut']);
+
+            foreach ($participants as $p) {
+                fputcsv($file, [
+                    $p->user ? $p->user->name : 'N/A',
+                    $p->reference,
+                    $p->user ? $p->user->email : 'N/A',
+                    $p->nb_tickets,
+                    $p->created_at ? $p->created_at->format('Y-m-d H:i') : 'N/A',
+                    ucfirst(str_replace('_', ' ', $p->statut))
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }
