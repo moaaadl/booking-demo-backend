@@ -44,4 +44,12 @@ class Evenement extends Model
     {
         return $this->hasMany(ReservationTicket::class, 'evenement_id');
     }
+
+    /**
+     * Get the reviews for the event.
+     */
+    public function reviews()
+    {
+        return $this->hasMany(Review::class, 'evenement_id');
+    }
 }

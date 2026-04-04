@@ -26,7 +26,13 @@ class OrganizerEventController extends Controller
             ]);
         }
 
-        $query = Evenement::where('organisateur_id', $organisateur->user_id);
+        $query = Evenement::where('organisateur_id', $organisateur->user_id)
+            ->withSum(['reservationTickets as tickets_sold' => function ($q) {
+                $q->where('statut', '!=', 'annule');
+            }], 'nb_tickets')
+            ->withSum(['reservationTickets as revenue' => function ($q) {
+                $q->where('statut', '!=', 'annule');
+            }], 'montant_total');
 
         $statusType = $request->query('status', 'all');
 
@@ -38,20 +44,84 @@ class OrganizerEventController extends Controller
             $query->where('statut', 'termine');
         }
 
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('titre', 'like', "%{$search}%")
+                  ->orWhere('ville', 'like', "%{$search}%")
+                  ->orWhere('lieu', 'like', "%{$search}%");
+            });
+        }
+
         $events = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        // Summary Stats exactly matching frontend parameters
+        $orgEventIds = Evenement::where('organisateur_id', $organisateur->user_id)->pluck('id');
+
         $scheduled_events = Evenement::where('organisateur_id', $organisateur->user_id)
             ->whereIn('statut', ['planifie', 'en_cours'])
             ->count();
 
+        $projected_revenue = \App\Models\ReservationTicket::whereIn('evenement_id', $orgEventIds)
+            ->where('statut', '!=', 'annule')
+            ->sum('montant_total');
+
+        $quarterStart = now()->startOfQuarter();
+        $tickets_sold_quarter = \App\Models\ReservationTicket::whereIn('evenement_id', $orgEventIds)
+            ->where('statut', '!=', 'annule')
+            ->where('created_at', '>=', $quarterStart)
+            ->sum('nb_tickets');
+
         return OrganizerEventResource::collection($events)->additional([
             'stats' => [
-                'scheduled_events' => $scheduled_events > 0 ? $scheduled_events : 12, // Realistic fallback
-                'projected_revenue' => $scheduled_events > 0 ? 450000 : 0,           // Configured placeholders mapped
-                'tickets_sold_quarter' => $scheduled_events > 0 ? 840 : 0
+                'scheduled_events'    => $scheduled_events,
+                'projected_revenue'   => (float) $projected_revenue,
+                'tickets_sold_quarter' => (int) $tickets_sold_quarter,
             ]
         ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
+        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+
+        $event = Evenement::where('id', $id)
+            ->where('organisateur_id', $organisateur->user_id)
+            ->first();
+
+        if (!$event) {
+            return response()->json(['message' => 'Événement introuvable ou non autorisé.'], 404);
+        }
+
+        $validated = $request->validate([
+            'title'        => 'required|string|max:255',
+            'description'  => 'nullable|string',
+            'cover_image'  => 'nullable|string',
+            'category_id'  => 'nullable|exists:categories,id',
+            'date_start'   => 'nullable|date',
+            'date_end'     => 'nullable|date|after_or_equal:date_start',
+            'capacity'     => 'nullable|integer|min:1',
+            'location'     => 'nullable|string|max:255',
+            'city'         => 'nullable|string|max:255',
+            'address'      => 'nullable|string|max:255',
+            'price'        => 'nullable|numeric|min:0',
+        ]);
+
+        $event->update([
+            'titre'          => $validated['title'],
+            'description'    => $validated['description'] ?? $event->description,
+            'image'          => $validated['cover_image'] ?? $event->image,
+            'categorie_id'   => $validated['category_id'] ?? $event->categorie_id,
+            'date_debut'     => $validated['date_start'] ?? $event->date_debut,
+            'date_fin'       => $validated['date_end'] ?? $event->date_fin,
+            'lieu'           => $validated['location'] ?? $event->lieu,
+            'ville'          => $validated['city'] ?? $event->ville,
+            'adresse'        => $validated['address'] ?? $event->adresse,
+            'capacite'       => $validated['capacity'] ?? $event->capacite,
+            'prix'           => $validated['price'] ?? $event->prix,
+        ]);
+
+        return response()->json(['message' => 'Événement mis à jour avec succès.', 'event' => $event]);
     }
 
     public function destroy(Request $request, $id)
