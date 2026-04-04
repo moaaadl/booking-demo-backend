@@ -72,11 +72,6 @@ class ReservationController extends Controller
             $reservation->qr_code = $qrCodeBase64;
             $reservation->save();
 
-            return response()->json([
-                'message' => 'Reservation created successfully',
-                'data' => $reservation
-            ], 201);
-
         }
         catch (\Exception $e) {
             \Illuminate\Support\Facades\DB::rollBack();
@@ -85,6 +80,57 @@ class ReservationController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+
+        // Notify the buyer
+        try {
+            \App\Models\Notification::create([
+                'user_id' => $reservation->user_id,
+                'titre'   => 'Réservation confirmée',
+                'message' => "Votre réservation de {$validated['nb_tickets']} billet(s) pour « {$evenement->titre} » a bien été enregistrée. Référence : {$reservation->reference}.",
+                'type'    => 'reservation_confirmed',
+                'lu'      => false,
+            ]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Buyer notification failed: ' . $e->getMessage());
+        }
+
+        // Fire organizer notifications — isolated so a failure here never breaks the reservation response
+        try {
+            $totalSold = \App\Models\ReservationTicket::where('evenement_id', $evenement->id)
+                ->where('statut', '!=', 'annule')
+                ->sum('nb_tickets');
+
+            $nb = $validated['nb_tickets'];
+            \App\Models\Notification::create([
+                'user_id' => $evenement->organisateur_id,
+                'titre'   => $nb === 1 ? '1 billet vendu' : "{$nb} billets vendus",
+                'message' => "{$nb} billet(s) vendu(s) pour « {$evenement->titre} ». Revenu : " . number_format($montantTotal, 0, ',', ' ') . " MAD.",
+                'type'    => 'ticket_sold',
+                'lu'      => false,
+            ]);
+
+            if ($evenement->capacite > 0) {
+                $fillRate = ($totalSold / $evenement->capacite) * 100;
+                $prevFillRate = (($totalSold - $nb) / $evenement->capacite) * 100;
+                if ($fillRate >= 90 && $prevFillRate < 90) {
+                    \App\Models\Notification::create([
+                        'user_id' => $evenement->organisateur_id,
+                        'titre'   => 'Événement presque complet',
+                        'message' => "« {$evenement->titre} » est rempli à " . round($fillRate) . "%. Il ne reste que " . ($evenement->capacite - $totalSold) . " place(s).",
+                        'type'    => 'capacity_alert',
+                        'lu'      => false,
+                    ]);
+                }
+            }
+        } catch (\Exception $e) {
+            // Notification failure is non-fatal — log and continue
+            \Illuminate\Support\Facades\Log::warning('Organizer notification failed: ' . $e->getMessage());
+        }
+
+        return response()->json([
+            'message' => 'Reservation created successfully',
+            'data'    => $reservation
+        ], 201);
     }
 
     /**
