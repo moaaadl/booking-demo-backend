@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -80,8 +82,34 @@ class GoogleAuthController extends Controller
             'avatar' => $user->avatar,
         ]);
 
-        $frontendUrl = 'http://localhost:5173/auth/google/callback';
+        $code = Str::random(40);
+        Cache::put('google_auth_'.$code, [
+            'token' => $token,
+            'user' => $userData
+        ], now()->addMinutes(5));
 
-        return redirect($frontendUrl . '?token=' . $token . '&user=' . urlencode($userData));
+        $baseFrontendUrl = rtrim(config('app.frontend_url', 'http://localhost:5173'), '/');
+        $callbackPath = '/auth/google/callback';
+
+        return redirect($baseFrontendUrl . $callbackPath . '?code=' . $code);
+    }
+
+    /**
+     * Verify the one-time code and exchange it for the actual token/user data.
+     */
+    public function verify(Request $request)
+    {
+        $request->validate(['code' => 'required|string']);
+        
+        $data = Cache::pull('google_auth_' . $request->code);
+        
+        if (!$data) {
+            return response()->json(['message' => 'Invalid or expired code.'], 400);
+        }
+
+        return response()->json([
+            'token' => $data['token'],
+            'user' => json_decode($data['user'], true)
+        ]);
     }
 }

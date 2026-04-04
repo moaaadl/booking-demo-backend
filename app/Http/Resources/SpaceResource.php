@@ -19,6 +19,7 @@ class SpaceResource extends JsonResource
         return [
             'id'            => $this->id,
             'title'         => $this->title,
+            'type'          => 'Espace',
             'lat'           => $this->latitude ? (float) $this->latitude : null,
             'lng'           => $this->longitude ? (float) $this->longitude : null,
             'address'       => $this->adresse,
