@@ -25,7 +25,7 @@ class AdminEventController extends Controller
         $perPage = $request->get('per_page', 15);
         $search = $request->get('search', '');
 
-        $query = Evenement::with(['organisateur.user', 'categorie'])
+        $query = Evenement::with(['organisateur', 'categorie'])
             ->when($search, function ($q) use ($search) {
                 return $q->where('titre', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
@@ -48,7 +48,7 @@ class AdminEventController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $event = Evenement::with(['organisateur.user', 'categorie', 'tickets'])
+        $event = Evenement::with(['organisateur', 'categorie', 'tickets'])
             ->findOrFail($id);
 
         return response()->json([
