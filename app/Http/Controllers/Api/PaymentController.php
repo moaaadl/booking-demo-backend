@@ -2,26 +2,25 @@
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Mail\EventTicketMail;
+use App\Mail\SpaceReservationConfirmedMail;
 use App\Models\PaiementEspace;
 use App\Models\PaiementEvenement;
 use App\Models\ReservationEspace;
 use App\Models\ReservationTicket;
-use App\Models\Evenement;
 use App\Models\Space;
-use Carbon\Carbon;
-use Stripe\Stripe;
-use Stripe\Webhook;
-use Stripe\PaymentIntent;
-use GuzzleHttp\Client;
+use Barryvdh\DomPDF\Facade\Pdf;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Exception\RequestException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\EventTicketMail;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\SignatureVerificationException;
-use Srmklive\PayPal\Services\PayPal as PayPalClient;
-use GuzzleHttp\Client as GuzzleClient;
+use Stripe\PaymentIntent;
+use Stripe\Stripe;
+use Stripe\Webhook;
 
 class PaymentController extends Controller
 {
@@ -33,7 +32,7 @@ class PaymentController extends Controller
     /**
      * POST /api/payment/intent
      * Creates a Stripe PaymentIntent for a reservation (event or space).
-     * 
+     *
      * Request body:
      *   - reservation_id: int (required)
      *   - type: "event" | "space" (required)
@@ -42,7 +41,7 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'reservation_id' => 'required|integer',
-            'type'           => 'required|in:event,space',
+            'type' => 'required|in:event,space',
         ]);
 
         $reservationId = $validated['reservation_id'];
@@ -57,12 +56,12 @@ class PaymentController extends Controller
             }
 
             $amountCents = (int) round($reservation->montant_total * 100);
-            $currency    = 'mad';
+            $currency = 'mad';
             $description = "Eventify — Tickets #{$reservation->reference}";
-            $metadata    = [
-                'type'           => 'event',
+            $metadata = [
+                'type' => 'event',
                 'reservation_id' => $reservation->id,
-                'reference'      => $reservation->reference,
+                'reference' => $reservation->reference,
             ];
         } else {
             $reservation = ReservationEspace::findOrFail($reservationId);
@@ -73,25 +72,26 @@ class PaymentController extends Controller
             }
 
             $amountCents = (int) round($reservation->montant_total * 100);
-            $currency    = 'mad';
+            $currency = 'mad';
             $description = "Eventify — Space Booking #{$reservation->reference}";
-            $metadata    = [
-                'type'           => 'space',
+            $metadata = [
+                'type' => 'space',
                 'reservation_id' => $reservation->id,
-                'reference'      => $reservation->reference,
+                'reference' => $reservation->reference,
             ];
         }
 
         try {
             $paymentIntent = PaymentIntent::create([
-                'amount'      => $amountCents,
-                'currency'    => $currency,
+                'amount' => $amountCents,
+                'currency' => $currency,
                 'description' => $description,
-                'metadata'    => $metadata,
+                'metadata' => $metadata,
                 'automatic_payment_methods' => ['enabled' => true],
             ]);
         } catch (ApiErrorException $e) {
-            Log::error('Stripe PaymentIntent creation failed: ' . $e->getMessage());
+            Log::error('Stripe PaymentIntent creation failed: '.$e->getMessage());
+
             return response()->json([
                 'message' => 'Payment gateway error. Please try again.',
             ], 502);
@@ -102,28 +102,28 @@ class PaymentController extends Controller
             PaiementEvenement::updateOrCreate(
                 ['reservation_id' => $reservation->id],
                 [
-                    'montant'                   => $reservation->montant_total,
-                    'methode'                   => 'stripe',
-                    'statut'                    => 'en_attente',
-                    'stripe_payment_intent_id'  => $paymentIntent->id,
+                    'montant' => $reservation->montant_total,
+                    'methode' => 'stripe',
+                    'statut' => 'en_attente',
+                    'stripe_payment_intent_id' => $paymentIntent->id,
                 ]
             );
         } else {
             PaiementEspace::updateOrCreate(
                 ['reservation_espace_id' => $reservation->id],
                 [
-                    'montant'                   => $reservation->montant_total,
-                    'methode'                   => 'stripe',
-                    'statut'                    => 'en_attente',
-                    'stripe_payment_intent_id'  => $paymentIntent->id,
+                    'montant' => $reservation->montant_total,
+                    'methode' => 'stripe',
+                    'statut' => 'en_attente',
+                    'stripe_payment_intent_id' => $paymentIntent->id,
                 ]
             );
         }
 
         return response()->json([
-            'client_secret'      => $paymentIntent->client_secret,
-            'payment_intent_id'  => $paymentIntent->id,
-            'amount'             => $reservation->montant_total,
+            'client_secret' => $paymentIntent->client_secret,
+            'payment_intent_id' => $paymentIntent->id,
+            'amount' => $reservation->montant_total,
         ]);
     }
 
@@ -131,8 +131,8 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'payment_intent_id' => 'required|string',
-            'reservation_id'    => 'required|integer',
-            'type'              => 'required|in:event,space',
+            'reservation_id' => 'required|integer',
+            'type' => 'required|in:event,space',
         ]);
 
         $reservationId = $validated['reservation_id'];
@@ -144,7 +144,7 @@ class PaymentController extends Controller
             if ($paymentIntent->status === 'succeeded') {
                 if ($type === 'event') {
                     $reservation = ReservationTicket::findOrFail($reservationId);
-                    
+
                     // Only process if it's not already confirmed
                     if ($reservation->statut !== 'confirme') {
                         PaiementEvenement::updateOrCreate(
@@ -152,7 +152,7 @@ class PaymentController extends Controller
                             [
                                 'montant' => $reservation->montant_total,
                                 'methode' => 'stripe',
-                                'statut'  => 'paye',
+                                'statut' => 'paye',
                                 'stripe_payment_intent_id' => $paymentIntent->id,
                             ]
                         );
@@ -162,7 +162,7 @@ class PaymentController extends Controller
                     }
                 } else {
                     $reservation = ReservationEspace::findOrFail($reservationId);
-                    
+
                     // Only process if it's not already confirmed
                     if ($reservation->statut !== 'confirme') {
                         PaiementEspace::updateOrCreate(
@@ -170,20 +170,20 @@ class PaymentController extends Controller
                             [
                                 'montant' => $reservation->montant_total,
                                 'methode' => 'stripe',
-                                'statut'  => 'paye',
+                                'statut' => 'paye',
                                 'stripe_payment_intent_id' => $paymentIntent->id,
                             ]
                         );
                         $reservation->update(['statut' => 'confirme']);
-                        
+
                         try {
                             $user = $reservation->user;
                             if ($user && $user->email) {
-                                \Illuminate\Support\Facades\Mail::to($user->email)
-                                    ->send(new \App\Mail\SpaceReservationConfirmedMail($reservation->load('espace')));
+                                Mail::to($user->email)
+                                    ->send(new SpaceReservationConfirmedMail($reservation->load('espace')));
                             }
                         } catch (\Exception $e) {
-                            Log::error("Space confirmation email failed for {$reservation->id}: " . $e->getMessage());
+                            Log::error("Space confirmation email failed for {$reservation->id}: ".$e->getMessage());
                         }
                         Log::info("Stripe confirmation successful for space reservation {$reservation->id}");
                     }
@@ -195,7 +195,8 @@ class PaymentController extends Controller
             return response()->json(['status' => 'pending', 'message' => 'Payment intent not succeeded yet']);
 
         } catch (\Exception $e) {
-            Log::error('Stripe frontend confirm failed: ' . $e->getMessage());
+            Log::error('Stripe frontend confirm failed: '.$e->getMessage());
+
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
@@ -207,7 +208,7 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'reservation_id' => 'required|integer',
-            'type'           => 'required|in:event,space',
+            'type' => 'required|in:event,space',
         ]);
 
         $reservationId = $validated['reservation_id'];
@@ -233,48 +234,50 @@ class PaymentController extends Controller
 
             // Use our custom PayPal request method
             $order = $this->makePayPalRequest('POST', '/v2/checkout/orders', [
-                "intent" => "CAPTURE",
-                "purchase_units" => [
+                'intent' => 'CAPTURE',
+                'purchase_units' => [
                     [
-                        "reference_id" => $reservationId . '_' . $type,
-                        "amount" => [
-                            "currency_code" => "USD",
-                            "value" => number_format($usdAmount, 2, '.', '')
+                        'reference_id' => $reservationId.'_'.$type,
+                        'amount' => [
+                            'currency_code' => 'USD',
+                            'value' => number_format($usdAmount, 2, '.', ''),
                         ],
-                        "description" => $type === 'event' ? 'Event Ticket Purchase' : 'Space Reservation'
-                    ]
+                        'description' => $type === 'event' ? 'Event Ticket Purchase' : 'Space Reservation',
+                    ],
                 ],
-                "application_context" => [
-                    "brand_name" => "Eventify",
-                    "locale" => "en-US",
-                    "landing_page" => "LOGIN",
-                    "shipping_preference" => "NO_SHIPPING",
-                    "user_action" => "PAY_NOW",
-                    "return_url" => $frontendUrl . '/payment/success',
-                    "cancel_url" => $frontendUrl . '/payment/cancel'
-                ]
+                'application_context' => [
+                    'brand_name' => 'Eventify',
+                    'locale' => 'en-US',
+                    'landing_page' => 'LOGIN',
+                    'shipping_preference' => 'NO_SHIPPING',
+                    'user_action' => 'PAY_NOW',
+                    'return_url' => $frontendUrl.'/payment/success',
+                    'cancel_url' => $frontendUrl.'/payment/cancel',
+                ],
             ]);
 
             if (isset($order['error'])) {
                 Log::error('PayPal Create Order Error: ', $order);
+
                 return response()->json([
                     'error' => 'Failed to create PayPal order',
-                    'details' => $order
+                    'details' => $order,
                 ], 500);
             }
 
             Log::info('PayPal Order Created Successfully: ', [
                 'order_id' => $order['id'] ?? 'N/A',
                 'status' => $order['status'] ?? 'N/A',
-                'amount' => $usdAmount
+                'amount' => $usdAmount,
             ]);
 
             return response()->json($order);
         } catch (\Exception $e) {
-            Log::error('PayPal Order Creation Exception: ' . $e->getMessage());
+            Log::error('PayPal Order Creation Exception: '.$e->getMessage());
+
             return response()->json([
                 'error' => 'An error occurred while creating PayPal order',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 500);
         }
     }
@@ -285,14 +288,14 @@ class PaymentController extends Controller
     public function capturePaypalOrder(Request $request)
     {
         $validated = $request->validate([
-            'order_id'       => 'required|string',
+            'order_id' => 'required|string',
             'reservation_id' => 'required|integer',
-            'type'           => 'required|in:event,space',
+            'type' => 'required|in:event,space',
         ]);
 
         try {
             // Use our custom PayPal request method
-            $result = $this->makePayPalRequest('POST', '/v2/checkout/orders/' . $validated['order_id'] . '/capture');
+            $result = $this->makePayPalRequest('POST', '/v2/checkout/orders/'.$validated['order_id'].'/capture');
 
             Log::info('PayPal Capture Result: ', $result);
 
@@ -307,7 +310,7 @@ class PaymentController extends Controller
                         [
                             'montant' => $reservation->montant_total,
                             'methode' => 'paypal',
-                            'statut'  => 'paye',
+                            'statut' => 'paye',
                         ]
                     );
                     $reservation->update(['statut' => 'confirme']);
@@ -319,19 +322,19 @@ class PaymentController extends Controller
                         [
                             'montant' => $reservation->montant_total,
                             'methode' => 'paypal',
-                            'statut'  => 'paye',
+                            'statut' => 'paye',
                         ]
                     );
                     $reservation->update(['statut' => 'confirme']);
-                    
+
                     try {
                         $user = $reservation->user;
                         if ($user && $user->email) {
-                            \Illuminate\Support\Facades\Mail::to($user->email)
-                                ->send(new \App\Mail\SpaceReservationConfirmedMail($reservation->load('espace')));
+                            Mail::to($user->email)
+                                ->send(new SpaceReservationConfirmedMail($reservation->load('espace')));
                         }
                     } catch (\Exception $e) {
-                        Log::error("Space confirmation email failed for {$reservation->id}: " . $e->getMessage());
+                        Log::error("Space confirmation email failed for {$reservation->id}: ".$e->getMessage());
                     }
                 }
 
@@ -339,16 +342,18 @@ class PaymentController extends Controller
             }
 
             Log::error('PayPal Capture Failed: ', $result);
+
             return response()->json([
-                'status' => 'error', 
+                'status' => 'error',
                 'message' => 'PayPal processing failed.',
-                'details' => $result
+                'details' => $result,
             ], 400);
         } catch (\Exception $e) {
-            Log::error('PayPal Capture Exception: ' . $e->getMessage());
+            Log::error('PayPal Capture Exception: '.$e->getMessage());
+
             return response()->json([
                 'error' => 'An error occurred while capturing PayPal payment',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], 500);
         }
     }
@@ -359,26 +364,28 @@ class PaymentController extends Controller
      */
     public function webhook(Request $request)
     {
-        $payload   = $request->getContent();
+        $payload = $request->getContent();
         $sigHeader = $request->header('Stripe-Signature');
-        $secret    = config('services.stripe.webhook_secret');
+        $secret = config('services.stripe.webhook_secret');
 
         try {
             $event = Webhook::constructEvent($payload, $sigHeader, $secret);
         } catch (SignatureVerificationException $e) {
-            Log::warning('Stripe webhook signature mismatch: ' . $e->getMessage());
+            Log::warning('Stripe webhook signature mismatch: '.$e->getMessage());
+
             return response()->json(['message' => 'Invalid signature'], 400);
         } catch (\Exception $e) {
-            Log::error('Stripe webhook parse error: ' . $e->getMessage());
+            Log::error('Stripe webhook parse error: '.$e->getMessage());
+
             return response()->json(['message' => 'Webhook error'], 400);
         }
 
         $intentId = $event->data->object->id ?? null;
 
         match ($event->type) {
-            'payment_intent.succeeded'       => $this->handlePaymentSucceeded($intentId),
-            'payment_intent.payment_failed'  => $this->handlePaymentFailed($intentId),
-            default                          => null,
+            'payment_intent.succeeded' => $this->handlePaymentSucceeded($intentId),
+            'payment_intent.payment_failed' => $this->handlePaymentFailed($intentId),
+            default => null,
         };
 
         return response()->json(['received' => true]);
@@ -412,11 +419,11 @@ class PaymentController extends Controller
                 try {
                     $user = $reservation->user;
                     if ($user && $user->email) {
-                        \Illuminate\Support\Facades\Mail::to($user->email)
-                            ->send(new \App\Mail\SpaceReservationConfirmedMail($reservation->load('espace')));
+                        Mail::to($user->email)
+                            ->send(new SpaceReservationConfirmedMail($reservation->load('espace')));
                     }
                 } catch (\Exception $e) {
-                    Log::error("Space confirmation email failed for {$reservation->id}: " . $e->getMessage());
+                    Log::error("Space confirmation email failed for {$reservation->id}: ".$e->getMessage());
                 }
             }
             Log::info("Stripe: space payment succeeded for intent {$intentId}");
@@ -441,12 +448,12 @@ class PaymentController extends Controller
     private function getPayPalAccessToken(): ?string
     {
         try {
-            $client = new GuzzleClient();
+            $client = new GuzzleClient;
             $clientId = config('paypal.sandbox.client_id');
             $clientSecret = config('paypal.sandbox.client_secret');
             $apiUrl = 'https://api-m.sandbox.paypal.com';
 
-            $response = $client->post($apiUrl . '/v1/oauth2/token', [
+            $response = $client->post($apiUrl.'/v1/oauth2/token', [
                 'auth' => [$clientId, $clientSecret],
                 'headers' => [
                     'Accept' => 'application/json',
@@ -458,15 +465,17 @@ class PaymentController extends Controller
             ]);
 
             $data = json_decode($response->getBody()->getContents(), true);
-            
+
             if (isset($data['access_token'])) {
                 return $data['access_token'];
             }
 
             Log::error('PayPal Access Token Error: No access_token in response', $data);
+
             return null;
         } catch (\Exception $e) {
-            Log::error('PayPal Access Token Exception: ' . $e->getMessage());
+            Log::error('PayPal Access Token Exception: '.$e->getMessage());
+
             return null;
         }
     }
@@ -477,35 +486,38 @@ class PaymentController extends Controller
     private function makePayPalRequest(string $method, string $endpoint, array $data = [])
     {
         $accessToken = $this->getPayPalAccessToken();
-        
-        if (!$accessToken) {
+
+        if (! $accessToken) {
             return ['error' => 'Failed to get PayPal access token'];
         }
 
         try {
-            $client = new GuzzleClient();
+            $client = new GuzzleClient;
             $apiUrl = 'https://api-m.sandbox.paypal.com';
 
             $options = [
                 'headers' => [
                     'Content-Type' => 'application/json',
-                    'Authorization' => 'Bearer ' . $accessToken,
+                    'Authorization' => 'Bearer '.$accessToken,
                 ],
             ];
 
-            if (!empty($data)) {
+            if (! empty($data)) {
                 $options['json'] = $data;
             }
 
-            $response = $client->request($method, $apiUrl . $endpoint, $options);
+            $response = $client->request($method, $apiUrl.$endpoint, $options);
+
             return json_decode($response->getBody()->getContents(), true);
         } catch (\Exception $e) {
-            Log::error('PayPal API Request Exception: ' . $e->getMessage());
-            if ($e instanceof \GuzzleHttp\Exception\RequestException && $e->hasResponse()) {
+            Log::error('PayPal API Request Exception: '.$e->getMessage());
+            if ($e instanceof RequestException && $e->hasResponse()) {
                 $errorBody = $e->getResponse()->getBody()->getContents();
-                Log::error('PayPal API Error Response: ' . $errorBody);
+                Log::error('PayPal API Error Response: '.$errorBody);
+
                 return json_decode($errorBody, true) ?: ['error' => $e->getMessage()];
             }
+
             return ['error' => $e->getMessage()];
         }
     }
@@ -517,19 +529,21 @@ class PaymentController extends Controller
     {
         try {
             $user = $reservation->user;
-            if (!$user || !$user->email) return;
+            if (! $user || ! $user->email) {
+                return;
+            }
 
             // Generate PDF inline
             $html = view('pdf.ticket', compact('reservation'))->render();
-            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html);
+            $pdf = Pdf::loadHTML($html);
             $pdfContent = $pdf->output();
 
-            \Illuminate\Support\Facades\Mail::to($user->email)
-                ->send(new \App\Mail\EventTicketMail($reservation, $pdfContent));
-            
+            Mail::to($user->email)
+                ->send(new EventTicketMail($reservation, $pdfContent));
+
             Log::info("Ticket email sent to {$user->email} for reservation {$reservation->id}");
         } catch (\Exception $e) {
-            Log::error("Failed to send ticket email for reservation {$reservation->id}: " . $e->getMessage());
+            Log::error("Failed to send ticket email for reservation {$reservation->id}: ".$e->getMessage());
         }
     }
 }

@@ -2,15 +2,13 @@
 
 namespace App\Mail;
 
+use App\Models\ReservationEspace;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-
-use App\Models\ReservationEspace;
 
 class SpaceReservationConfirmedMail extends Mailable
 {
@@ -32,7 +30,7 @@ class SpaceReservationConfirmedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Confirmation de votre réservation - ' . ($this->reservation->reference ?? ''),
+            subject: 'Confirmation de votre réservation - '.($this->reservation->reference ?? ''),
         );
     }
 

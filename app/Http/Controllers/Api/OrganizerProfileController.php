@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\Log;
 
 class OrganizerProfileController extends Controller
 {
@@ -18,7 +18,7 @@ class OrganizerProfileController extends Controller
         $user = $request->user();
         $organisateur = $user->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             $organisateur = $user->organisateur()->create([
                 'company' => null,
                 'bio' => null,
@@ -35,20 +35,20 @@ class OrganizerProfileController extends Controller
 
         // Calculate stats
         $eventsCount = $organisateur->evenements()->count();
-        
+
         // Participants could be counted by reservations on those events
         $eventIds = $organisateur->evenements()->pluck('id');
-        $participantsCount = \Illuminate\Support\Facades\DB::table('reservation_tickets')
+        $participantsCount = DB::table('reservation_tickets')
             ->whereIn('evenement_id', $eventIds)
             ->where('statut', 'confirme')
             ->sum('nb_tickets');
 
         // Revenue (Revenus)
-        $revenue = \Illuminate\Support\Facades\DB::table('paiements_evenement')
-            ->whereIn('reservation_id', function($query) use ($eventIds) {
+        $revenue = DB::table('paiements_evenement')
+            ->whereIn('reservation_id', function ($query) use ($eventIds) {
                 $query->select('id')
-                      ->from('reservation_tickets')
-                      ->whereIn('evenement_id', $eventIds);
+                    ->from('reservation_tickets')
+                    ->whereIn('evenement_id', $eventIds);
             })
             ->where('statut', 'paye')
             ->sum('montant');
@@ -79,8 +79,8 @@ class OrganizerProfileController extends Controller
                     'events' => $eventsCount,
                     'participants' => $participantsCount,
                     'revenue' => $revenue,
-                ]
-            ]
+                ],
+            ],
         ]);
     }
 
@@ -91,15 +91,15 @@ class OrganizerProfileController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $request->user()->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
             'phone' => ['nullable', 'string', 'max:20'],
             'website' => ['nullable', 'string', 'url', 'max:255'],
             'bio' => ['nullable', 'string'],
-            'notification_preferences' => ['nullable', 'array']
+            'notification_preferences' => ['nullable', 'array'],
         ]);
 
         $user = $request->user();
-        
+
         // Update User info
         $user->update([
             'name' => $request->name,
@@ -108,7 +108,7 @@ class OrganizerProfileController extends Controller
         ]);
 
         // Update Organizer info
-        if (!$user->organisateur) {
+        if (! $user->organisateur) {
             $user->organisateur()->create([
                 'bio' => $request->bio,
                 'website' => $request->website,

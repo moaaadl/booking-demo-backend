@@ -17,22 +17,22 @@ class OrganizerNotificationController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(20);
 
-        $data = $notifications->map(fn($n) => [
-            'id'         => $n->id,
-            'titre'      => $n->titre,
-            'message'    => $n->message,
-            'type'       => $n->type,
-            'lu'         => $n->lu,
+        $data = $notifications->map(fn ($n) => [
+            'id' => $n->id,
+            'titre' => $n->titre,
+            'message' => $n->message,
+            'type' => $n->type,
+            'lu' => $n->lu,
             'created_at' => $n->created_at->diffForHumans(),
         ]);
 
         return response()->json([
-            'data'         => $data,
+            'data' => $data,
             'unread_count' => Notification::where('user_id', $userId)->where('lu', false)->count(),
-            'meta'         => [
+            'meta' => [
                 'current_page' => $notifications->currentPage(),
-                'last_page'    => $notifications->lastPage(),
-                'total'        => $notifications->total(),
+                'last_page' => $notifications->lastPage(),
+                'total' => $notifications->total(),
             ],
         ]);
     }

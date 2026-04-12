@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Evenement;
 use App\Models\ReservationTicket;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class OrganizerCheckInController extends Controller
@@ -16,7 +17,7 @@ class OrganizerCheckInController extends Controller
     {
         $organisateur = $request->user()->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json([]);
         }
 
@@ -25,11 +26,11 @@ class OrganizerCheckInController extends Controller
             ->orderBy('date_debut', 'asc')
             ->get(['id', 'titre', 'lieu', 'ville', 'date_debut']);
 
-        return response()->json($events->map(fn($e) => [
-            'id'    => $e->id,
+        return response()->json($events->map(fn ($e) => [
+            'id' => $e->id,
             'titre' => $e->titre,
-            'lieu'  => trim(($e->lieu ?? '') . ', ' . ($e->ville ?? ''), ', '),
-            'date'  => \Carbon\Carbon::parse($e->date_debut)->format('d/m/Y'),
+            'lieu' => trim(($e->lieu ?? '').', '.($e->ville ?? ''), ', '),
+            'date' => Carbon::parse($e->date_debut)->format('d/m/Y'),
         ]));
     }
 
@@ -41,15 +42,19 @@ class OrganizerCheckInController extends Controller
         $request->validate(['evenement_id' => 'required|exists:evenements,id']);
 
         $organisateur = $request->user()->organisateur;
-        if (!$organisateur) return response()->json(['checked' => 0, 'total' => 0]);
+        if (! $organisateur) {
+            return response()->json(['checked' => 0, 'total' => 0]);
+        }
 
         $event = Evenement::where('id', $request->evenement_id)
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$event) return response()->json(['checked' => 0, 'total' => 0]);
+        if (! $event) {
+            return response()->json(['checked' => 0, 'total' => 0]);
+        }
 
-        $total   = ReservationTicket::where('evenement_id', $event->id)->where('statut', '!=', 'annule')->count();
+        $total = ReservationTicket::where('evenement_id', $event->id)->where('statut', '!=', 'annule')->count();
         $checked = ReservationTicket::where('evenement_id', $event->id)->where('statut', 'confirme')->count();
 
         return response()->json(['checked' => $checked, 'total' => $total]);
@@ -62,12 +67,12 @@ class OrganizerCheckInController extends Controller
     public function lookup(Request $request)
     {
         $request->validate([
-            'reference'   => 'required|string',
+            'reference' => 'required|string',
             'evenement_id' => 'required|exists:evenements,id',
         ]);
 
         $organisateur = $request->user()->organisateur;
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -76,7 +81,7 @@ class OrganizerCheckInController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return response()->json(['message' => 'Événement introuvable ou non autorisé.'], 403);
         }
 
@@ -85,7 +90,7 @@ class OrganizerCheckInController extends Controller
             ->where('evenement_id', $event->id)
             ->first();
 
-        if (!$reservation) {
+        if (! $reservation) {
             return response()->json(['message' => 'Référence introuvable pour cet événement.'], 404);
         }
 
@@ -94,11 +99,11 @@ class OrganizerCheckInController extends Controller
         }
 
         return response()->json([
-            'id'         => $reservation->id,
-            'reference'  => $reservation->reference,
-            'buyer'      => $reservation->user?->name ?? 'Inconnu',
+            'id' => $reservation->id,
+            'reference' => $reservation->reference,
+            'buyer' => $reservation->user?->name ?? 'Inconnu',
             'nb_tickets' => $reservation->nb_tickets,
-            'statut'     => $reservation->statut,
+            'statut' => $reservation->statut,
             'checked_in' => $reservation->statut === 'confirme',
         ]);
     }
@@ -113,16 +118,16 @@ class OrganizerCheckInController extends Controller
         ]);
 
         $organisateur = $request->user()->organisateur;
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
         $reservation = ReservationTicket::with(['evenement', 'tickets'])
             ->where('id', $request->reservation_id)
-            ->whereHas('evenement', fn($q) => $q->where('organisateur_id', $organisateur->user_id))
+            ->whereHas('evenement', fn ($q) => $q->where('organisateur_id', $organisateur->user_id))
             ->first();
 
-        if (!$reservation) {
+        if (! $reservation) {
             return response()->json(['message' => 'Réservation introuvable.'], 404);
         }
 
@@ -139,9 +144,9 @@ class OrganizerCheckInController extends Controller
         $reservation->tickets()->update(['statut' => 'utilise']);
 
         return response()->json([
-            'message'    => 'Enregistrement réussi.',
-            'reference'  => $reservation->reference,
-            'buyer'      => $reservation->user?->name ?? 'Inconnu',
+            'message' => 'Enregistrement réussi.',
+            'reference' => $reservation->reference,
+            'buyer' => $reservation->user?->name ?? 'Inconnu',
             'nb_tickets' => $reservation->nb_tickets,
         ]);
     }

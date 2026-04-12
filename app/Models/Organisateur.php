@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Organisateur extends Model
 {
     protected $primaryKey = 'user_id';
+
     public $incrementing = false;
 
     protected $fillable = [

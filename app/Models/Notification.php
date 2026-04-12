@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\NewNotification;
 use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
@@ -21,7 +22,7 @@ class Notification extends Model
     protected static function booted()
     {
         static::created(function ($notification) {
-            broadcast(new \App\Events\NewNotification($notification));
+            broadcast(new NewNotification($notification));
         });
     }
 
