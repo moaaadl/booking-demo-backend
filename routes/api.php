@@ -125,4 +125,36 @@ Route::middleware("auth:sanctum")->group(function () {
         Route::post('/spaces/{id}/amenities', [OrganizerSpaceController::class, 'addAmenity']);
         Route::delete('/spaces/{id}/amenities/{amenityId}', [OrganizerSpaceController::class, 'removeAmenity']);
     });
+
+    // --- ADMIN PORTAL ROUTES ---
+    // Toutes les routes admin nécessitent auth:sanctum + role:admin
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        // Dashboard admin - statistiques générales
+        Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index']);
+
+        // Graphique des réservations - données agrégées par semaine ou par mois
+        Route::get('/reservations-chart', [App\Http\Controllers\Admin\ReservationChartController::class, 'index']);
+        
+        // Dashboard admin - événements récents et feed d'activité
+        Route::get('/recent-events', [App\Http\Controllers\Admin\RecentEventsController::class, 'index']);
+        Route::get('/activity-feed', [App\Http\Controllers\Admin\ActivityFeedController::class, 'index']);
+        
+        // Gestion des événements
+        Route::get('/events', [App\Http\Controllers\Admin\AdminEventController::class, 'index']);
+        Route::get('/events/{id}', [App\Http\Controllers\Admin\AdminEventController::class, 'show']);
+        Route::patch('/events/{id}/status', [App\Http\Controllers\Admin\AdminEventController::class, 'updateStatus']);
+        Route::delete('/events/{id}', [App\Http\Controllers\Admin\AdminEventController::class, 'destroy']);
+        
+        // Gestion des utilisateurs
+        Route::get('/users', [App\Http\Controllers\Admin\AdminUserController::class, 'index']);
+        Route::get('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'show']);
+        Route::patch('/users/{id}/role', [App\Http\Controllers\Admin\AdminUserController::class, 'updateRole']);
+        Route::delete('/users/{id}', [App\Http\Controllers\Admin\AdminUserController::class, 'destroy']);
+        
+        // Gestion des réservations
+        Route::get('/reservations', [App\Http\Controllers\Admin\AdminReservationController::class, 'index']);
+        Route::get('/reservations/tickets/{id}', [App\Http\Controllers\Admin\AdminReservationController::class, 'showTicketReservation']);
+        Route::get('/reservations/spaces/{id}', [App\Http\Controllers\Admin\AdminReservationController::class, 'showSpaceReservation']);
+        Route::patch('/reservations/tickets/{id}/status', [App\Http\Controllers\Admin\AdminReservationController::class, 'updateTicketStatus']);
+    });
 });

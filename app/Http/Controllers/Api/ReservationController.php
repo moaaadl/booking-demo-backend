@@ -64,19 +64,13 @@ class ReservationController extends Controller
 
             \Illuminate\Support\Facades\DB::commit();
 
-            // Generate QR code as SVG (no imagick needed)
-            try {
-                $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(200)->generate($reservation->reference);
-                $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
-                $reservation->qr_code = $qrCodeBase64;
-                $reservation->save();
-            } catch (\Exception $qrException) {
-                // QR code generation failed, but reservation is still valid
-                \Illuminate\Support\Facades\Log::warning('QR code generation failed', [
-                    'reservation_id' => $reservation->id,
-                    'error' => $qrException->getMessage()
-                ]);
-            }
+            // Generate QR code as SVG (no Imagick extension needed)
+            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(200)->generate($reservation->reference);
+            $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
+
+            // Store it in the reservation
+            $reservation->qr_code = $qrCodeBase64;
+            $reservation->save();
 
         }
         catch (\Exception $e) {
