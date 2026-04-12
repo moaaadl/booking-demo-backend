@@ -182,3 +182,4 @@ class AdminEventController extends Controller
         ], 200);
     }
 }
+
