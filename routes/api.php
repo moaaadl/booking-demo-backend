@@ -132,6 +132,12 @@ Route::middleware("auth:sanctum")->group(function () {
         // Dashboard admin - statistiques générales
         Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index']);
 
+        // Profile, Password & Logs Admin
+        Route::get('/profile', [App\Http\Controllers\Admin\AdminProfileController::class, 'show']);
+        Route::put('/profile', [App\Http\Controllers\Admin\AdminProfileController::class, 'update']);
+        Route::put('/password', [App\Http\Controllers\Admin\AdminProfileController::class, 'updatePassword']);
+        Route::get('/logs/export', [App\Http\Controllers\Admin\AdminProfileController::class, 'exportLogs']);
+
         // Graphique des réservations - données agrégées par semaine ou par mois
         Route::get('/reservations-chart', [App\Http\Controllers\Admin\ReservationChartController::class, 'index']);
         
@@ -153,6 +159,8 @@ Route::middleware("auth:sanctum")->group(function () {
         
         // Gestion des réservations
         Route::get('/reservations', [App\Http\Controllers\Admin\AdminReservationController::class, 'index']);
+        Route::get('/reservations/export', [App\Http\Controllers\Admin\AdminReservationController::class, 'exportCsv']);
+        Route::get('/reservations/events-list', [App\Http\Controllers\Admin\AdminReservationController::class, 'eventsList']);
         Route::get('/reservations/tickets/{id}', [App\Http\Controllers\Admin\AdminReservationController::class, 'showTicketReservation']);
         Route::get('/reservations/spaces/{id}', [App\Http\Controllers\Admin\AdminReservationController::class, 'showSpaceReservation']);
         Route::patch('/reservations/tickets/{id}/status', [App\Http\Controllers\Admin\AdminReservationController::class, 'updateTicketStatus']);
