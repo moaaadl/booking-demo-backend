@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 
 class GoogleAuthController extends Controller
 {
@@ -20,7 +21,7 @@ class GoogleAuthController extends Controller
      */
     public function redirect()
     {
-        /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
+        /** @var AbstractProvider $driver */
         $driver = Socialite::driver('google');
 
         return $driver->stateless()->redirect();
@@ -39,15 +40,21 @@ class GoogleAuthController extends Controller
      */
     public function callback()
     {
-        /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
+        /** @var AbstractProvider $driver */
         $driver = Socialite::driver('google');
         $googleUser = $driver->stateless()->user();
 
         $user = User::where('google_id', $googleUser->getId())
-                    ->orWhere('email', $googleUser->getEmail())
-                    ->first();
+            ->orWhere('email', $googleUser->getEmail())
+            ->first();
 
         if ($user) {
+            if ($user->is_suspended) {
+                $baseFrontendUrl = rtrim(config('app.frontend_url', 'http://localhost:5173'), '/');
+
+                return redirect($baseFrontendUrl.'/login?error=suspended');
+            }
+
             $user->update([
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
@@ -78,13 +85,13 @@ class GoogleAuthController extends Controller
         $code = Str::random(40);
         Cache::put('google_auth_'.$code, [
             'token' => $token,
-            'user' => $userData
+            'user' => $userData,
         ], now()->addMinutes(5));
 
         $baseFrontendUrl = rtrim(config('app.frontend_url', 'http://localhost:5173'), '/');
         $callbackPath = '/auth/google/callback';
 
-        return redirect($baseFrontendUrl . $callbackPath . '?code=' . $code);
+        return redirect($baseFrontendUrl.$callbackPath.'?code='.$code);
     }
 
     /**
@@ -93,16 +100,16 @@ class GoogleAuthController extends Controller
     public function verify(Request $request)
     {
         $request->validate(['code' => 'required|string']);
-        
-        $data = Cache::pull('google_auth_' . $request->code);
-        
-        if (!$data) {
+
+        $data = Cache::pull('google_auth_'.$request->code);
+
+        if (! $data) {
             return response()->json(['message' => 'Invalid or expired code.'], 400);
         }
 
         return response()->json([
             'token' => $data['token'],
-            'user' => json_decode($data['user'], true)
+            'user' => json_decode($data['user'], true),
         ]);
     }
 }

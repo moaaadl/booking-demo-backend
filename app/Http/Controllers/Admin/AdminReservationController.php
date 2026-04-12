@@ -3,134 +3,117 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ReservationTicket;
+use App\Http\Resources\AdminReservationResource;
+use App\Http\Resources\AdminSpaceReservationResource;
+use App\Models\Evenement;
 use App\Models\ReservationEspace;
+use App\Models\ReservationTicket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Contrôleur pour la gestion des réservations côté admin.
- * 
- * Permet aux administrateurs de visualiser toutes les réservations (événements et espaces).
- */
 class AdminReservationController extends Controller
 {
     /**
-     * Liste toutes les réservations (tickets et espaces).
-     * 
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\JsonResponse
+     * Liste toutes les réservations avec KPI et filtres.
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->get('per_page', 15);
-        $type = $request->get('type', 'all'); // 'all', 'tickets', 'espaces'
-        $search = $request->get('search', '');
+        $perPage = (int) $request->get('per_page', 15);
+        $status = $request->get('status', '');
+        $eventId = $request->get('event_id', '');
 
-        $data = [];
-
-        // Réservations de tickets
-        if ($type === 'all' || $type === 'tickets') {
-            $ticketReservations = ReservationTicket::with([
-                'user',
-                'ticket.evenement',
-                'paiement'
-            ])
-                ->when($search, function ($q) use ($search) {
-                    return $q->whereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
-                    });
-                })
-                ->latest()
-                ->paginate($perPage);
-
-            $data['ticket_reservations'] = $ticketReservations;
+        // Handle frontend tab statuses
+        if ($status === 'confirmees') {
+            $status = 'confirme';
+        }
+        if ($status === 'en_attente') {
+            $status = 'en_attente';
+        }
+        if ($status === 'annulees') {
+            $status = 'annule';
         }
 
-        // Réservations d'espaces
-        if ($type === 'all' || $type === 'espaces') {
-            $spaceReservations = ReservationEspace::with([
-                'user',
-                'espace',
-                'paiement'
-            ])
-                ->when($search, function ($q) use ($search) {
-                    return $q->whereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
-                    });
-                })
-                ->latest()
-                ->paginate($perPage);
+        $query = ReservationTicket::with([
+            'user',
+            'evenement',
+            'paiement',
+        ]);
 
-            $data['space_reservations'] = $spaceReservations;
+        if ($status) {
+            $query->where('statut', $status);
         }
 
-        // Statistiques générales
+        if ($eventId) {
+            $query->where('evenement_id', $eventId);
+        }
+
+        $reservations = $query->latest()->paginate($perPage);
+
+        // Calculate KPIs
         $stats = [
-            'total_ticket_reservations' => ReservationTicket::count(),
-            'total_space_reservations' => ReservationEspace::count(),
-            'pending_ticket_reservations' => ReservationTicket::where('statut', 'en_attente')->count(),
-            'confirmed_ticket_reservations' => ReservationTicket::where('statut', 'confirme')->count(),
+            'total' => ReservationTicket::count(),
+            'confirmees' => ReservationTicket::where('statut', 'confirme')->count(),
+            'en_attente' => ReservationTicket::where('statut', 'en_attente')->count(),
+            'annulees' => ReservationTicket::where('statut', 'annule')->count(),
         ];
+
+        // Fetch events for the dropdown filter
+        $events = Evenement::select('id', 'titre')->get();
 
         return response()->json([
             'success' => true,
-            'data' => $data,
-            'statistics' => $stats,
-            'message' => 'Liste des réservations récupérée avec succès'
+            'data' => AdminReservationResource::collection($reservations),
+            'meta' => [
+                'current_page' => $reservations->currentPage(),
+                'last_page' => $reservations->lastPage(),
+                'per_page' => $reservations->perPage(),
+                'total' => $reservations->total(),
+                'stats' => $stats,
+                'events' => $events,
+            ],
+            'message' => 'Liste des réservations récupérée avec succès',
         ], 200);
     }
 
     /**
      * Affiche les détails d'une réservation de ticket.
-     * 
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
      */
     public function showTicketReservation(int $id): JsonResponse
     {
         $reservation = ReservationTicket::with([
             'user',
-            'ticket.evenement',
-            'paiement'
+            'evenement',
+            'paiement',
         ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'data' => $reservation,
-            'message' => 'Détails de la réservation récupérés avec succès'
+            'data' => new AdminReservationResource($reservation),
+            'message' => 'Détails de la réservation récupérés avec succès',
         ], 200);
     }
 
     /**
      * Affiche les détails d'une réservation d'espace.
-     * 
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
      */
     public function showSpaceReservation(int $id): JsonResponse
     {
         $reservation = ReservationEspace::with([
             'user',
             'espace',
-            'paiement'
+            'paiement',
         ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
-            'data' => $reservation,
-            'message' => 'Détails de la réservation récupérés avec succès'
+            'data' => new AdminSpaceReservationResource($reservation),
+            'message' => 'Détails de la réservation d\'espace récupérés avec succès',
         ], 200);
     }
 
     /**
      * Met à jour le statut d'une réservation de ticket.
-     * 
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
      */
     public function updateTicketStatus(Request $request, int $id): JsonResponse
     {
@@ -144,8 +127,103 @@ class AdminReservationController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $reservation,
-            'message' => 'Statut de la réservation mis à jour avec succès'
+            'data' => new AdminReservationResource($reservation->load(['user', 'evenement', 'paiement'])),
+            'message' => 'Statut de la réservation mis à jour avec succès',
         ], 200);
+    }
+
+    /**
+     * Exporte les réservations au format CSV.
+     *
+     * @return StreamedResponse
+     */
+    public function export(Request $request)
+    {
+        $status = $request->get('status', '');
+        $eventId = $request->get('event_id', '');
+        $search = $request->get('search', '');
+
+        // Handle frontend tab statuses
+        if ($status === 'confirmees') {
+            $status = 'confirme';
+        }
+        if ($status === 'en_attente') {
+            $status = 'en_attente';
+        }
+        if ($status === 'annulees') {
+            $status = 'annule';
+        }
+
+        $query = ReservationTicket::with([
+            'user',
+            'evenement',
+            'paiement',
+        ]);
+
+        if ($status) {
+            $query->where('statut', $status);
+        }
+
+        if ($eventId) {
+            $query->where('evenement_id', $eventId);
+        }
+
+        if ($search) {
+            $query->whereHas('user', function ($userQuery) use ($search) {
+                $userQuery->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $headers = [
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Content-type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="reservations.csv"',
+            'Expires' => '0',
+            'Pragma' => 'public',
+        ];
+
+        return response()->stream(function () use ($query) {
+            $handle = fopen('php://output', 'w');
+            // Add BOM to fix UTF-8 in Excel
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            fputcsv($handle, [
+                'Référence',
+                'Client',
+                'Email',
+                'Événement',
+                'Billets',
+                'Total (EUR)',
+                'Moyen de paiement',
+                'Statut',
+                'Date de réservation',
+            ], ';');
+
+            $query->chunk(200, function ($reservations) use ($handle) {
+                foreach ($reservations as $r) {
+                    $ref = '#EV-'.str_pad($r->id, 4, '0', STR_PAD_LEFT);
+                    $clientName = $r->user ? $r->user->name : 'N/A';
+                    $clientEmail = $r->user ? $r->user->email : 'N/A';
+                    $eventName = $r->evenement ? $r->evenement->titre : 'N/A';
+                    $payment = $r->paiement ? strtoupper($r->paiement->methode ?? 'N/A') : 'N/A';
+                    $date = $r->created_at ? $r->created_at->format('Y-m-d H:i:s') : 'N/A';
+
+                    fputcsv($handle, [
+                        $ref,
+                        $clientName,
+                        $clientEmail,
+                        $eventName,
+                        $r->nb_tickets,
+                        $r->montant_total,
+                        $payment,
+                        $r->statut,
+                        $date,
+                    ], ';');
+                }
+            });
+
+            fclose($handle);
+        }, 200, $headers);
     }
 }

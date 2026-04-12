@@ -2,9 +2,9 @@
 
 namespace App\Http\Resources;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Carbon\Carbon;
 
 class OrganizerEventResource extends JsonResource
 {
@@ -12,19 +12,19 @@ class OrganizerEventResource extends JsonResource
     {
         $statusLabel = 'ACTIF';
         $statusColor = '#10B981'; // Green
-        
+
         if ($this->statut === 'planifie') {
             $statusLabel = 'BROUILLON';
             $statusColor = '#F59E0B'; // Orange / Amber
         } elseif ($this->statut === 'termine') {
-            $statusLabel = 'ARCHIVÉ'; 
+            $statusLabel = 'ARCHIVÉ';
             $statusColor = '#6B7280'; // Gray
         } elseif ($this->statut === 'annule') {
             $statusLabel = 'ANNULÉ';
             $statusColor = '#EF4444'; // Red
         }
 
-        $thumbnail = $this->image ? (str_starts_with($this->image, 'http') ? $this->image : asset('storage/' . $this->image)) : '/images/event-placeholder.jpg';
+        $thumbnail = $this->image ? (str_starts_with($this->image, 'http') ? $this->image : asset('storage/'.$this->image)) : '/images/event-placeholder.jpg';
 
         $capacity = $this->capacite > 0 ? $this->capacite : 100;
         $participantsCount = (int) ($this->tickets_sold ?? 0);
@@ -37,7 +37,7 @@ class OrganizerEventResource extends JsonResource
             'name' => $this->titre,
             'location' => $this->ville ?: 'Lieu non spécifié',
             'date' => Carbon::parse($this->date_debut)->translatedFormat('d F Y'),
-            'time' => Carbon::parse($this->date_debut)->format('H:i') . ' - ' . Carbon::parse($this->date_fin)->format('H:i'),
+            'time' => Carbon::parse($this->date_debut)->format('H:i').' - '.Carbon::parse($this->date_fin)->format('H:i'),
             'participants_count' => $participantsCount,
             'capacity' => $capacity,
             'revenue' => $revenue,

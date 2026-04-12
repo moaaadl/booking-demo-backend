@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Space;
 use App\Models\Amenity;
 use App\Models\ReservationEspace;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Space;
+use Illuminate\Http\Request;
 
 class OrganizerSpaceController extends Controller
 {
@@ -20,14 +19,14 @@ class OrganizerSpaceController extends Controller
         $user = $request->user();
         $organisateur = $user->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json([
                 'data' => [],
                 'stats' => [
                     'total_spaces' => 0,
                     'total_revenue' => 0,
-                    'total_bookings' => 0
-                ]
+                    'total_bookings' => 0,
+                ],
             ]);
         }
 
@@ -44,8 +43,8 @@ class OrganizerSpaceController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('city', 'like', "%{$search}%")
-                  ->orWhere('type', 'like', "%{$search}%");
+                    ->orWhere('city', 'like', "%{$search}%")
+                    ->orWhere('type', 'like', "%{$search}%");
             });
         }
 
@@ -58,13 +57,13 @@ class OrganizerSpaceController extends Controller
 
         // Calculate stats
         $allSpaces = Space::where('organisateur_id', $organisateur->user_id)->pluck('id');
-        
+
         $total_spaces = Space::where('organisateur_id', $organisateur->user_id)->count();
-        
+
         $total_revenue = ReservationEspace::whereIn('space_id', $allSpaces)
             ->where('statut', '!=', 'annule')
             ->sum('montant_total');
-        
+
         $total_bookings = ReservationEspace::whereIn('space_id', $allSpaces)
             ->where('statut', '!=', 'annule')
             ->count();
@@ -81,7 +80,7 @@ class OrganizerSpaceController extends Controller
                 'total_spaces' => $total_spaces,
                 'total_revenue' => (float) $total_revenue,
                 'total_bookings' => (int) $total_bookings,
-            ]
+            ],
         ]);
     }
 
@@ -92,8 +91,8 @@ class OrganizerSpaceController extends Controller
     public function store(Request $request)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -111,7 +110,7 @@ class OrganizerSpaceController extends Controller
         ]);
 
         $photos = null;
-        if (!empty($validated['photos'])) {
+        if (! empty($validated['photos'])) {
             $photos = json_encode($validated['photos']);
         }
 
@@ -131,7 +130,7 @@ class OrganizerSpaceController extends Controller
 
         return response()->json([
             'message' => 'Espace créé avec succès.',
-            'data' => $space
+            'data' => $space,
         ], 201);
     }
 
@@ -147,13 +146,13 @@ class OrganizerSpaceController extends Controller
 
         if ($request->hasFile('photo')) {
             $path = $request->file('photo')->store('spaces', 'public');
-            
+
             $baseUrl = rtrim(str_replace('/api', '', config('app.url', 'http://127.0.0.1:8000')), '/');
             $fullUrl = "{$baseUrl}/storage/{$path}";
-            
+
             return response()->json([
                 'url' => $fullUrl,
-                'path' => $path
+                'path' => $path,
             ]);
         }
 
@@ -167,8 +166,8 @@ class OrganizerSpaceController extends Controller
     public function update(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -176,7 +175,7 @@ class OrganizerSpaceController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$space) {
+        if (! $space) {
             return response()->json(['message' => 'Espace introuvable ou non autorisé.'], 404);
         }
 
@@ -202,7 +201,7 @@ class OrganizerSpaceController extends Controller
 
         return response()->json([
             'message' => 'Espace mis à jour avec succès.',
-            'data' => $space
+            'data' => $space,
         ]);
     }
 
@@ -213,8 +212,8 @@ class OrganizerSpaceController extends Controller
     public function destroy(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -222,7 +221,7 @@ class OrganizerSpaceController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$space) {
+        if (! $space) {
             return response()->json(['message' => 'Espace introuvable ou non autorisé.'], 404);
         }
 
@@ -234,14 +233,14 @@ class OrganizerSpaceController extends Controller
 
         if ($activeReservations > 0) {
             return response()->json([
-                'message' => 'Impossible de supprimer cet espace car il a des réservations actives.'
+                'message' => 'Impossible de supprimer cet espace car il a des réservations actives.',
             ], 422);
         }
 
         $space->delete();
 
         return response()->json([
-            'message' => 'Espace supprimé avec succès.'
+            'message' => 'Espace supprimé avec succès.',
         ]);
     }
 
@@ -252,8 +251,8 @@ class OrganizerSpaceController extends Controller
     public function addAmenity(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -261,7 +260,7 @@ class OrganizerSpaceController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$space) {
+        if (! $space) {
             return response()->json(['message' => 'Espace introuvable ou non autorisé.'], 404);
         }
 
@@ -280,7 +279,7 @@ class OrganizerSpaceController extends Controller
 
         return response()->json([
             'message' => 'Équipement ajouté avec succès.',
-            'data' => $amenity
+            'data' => $amenity,
         ], 201);
     }
 
@@ -291,8 +290,8 @@ class OrganizerSpaceController extends Controller
     public function removeAmenity(Request $request, $id, $amenityId)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -300,7 +299,7 @@ class OrganizerSpaceController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$space) {
+        if (! $space) {
             return response()->json(['message' => 'Espace introuvable ou non autorisé.'], 404);
         }
 
@@ -308,14 +307,14 @@ class OrganizerSpaceController extends Controller
             ->where('space_id', $space->id)
             ->first();
 
-        if (!$amenity) {
+        if (! $amenity) {
             return response()->json(['message' => 'Équipement introuvable.'], 404);
         }
 
         $amenity->delete();
 
         return response()->json([
-            'message' => 'Équipement supprimé avec succès.'
+            'message' => 'Équipement supprimé avec succès.',
         ]);
     }
 
@@ -326,8 +325,8 @@ class OrganizerSpaceController extends Controller
     public function getAmenities(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        
-        if (!$organisateur) {
+
+        if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
@@ -335,14 +334,14 @@ class OrganizerSpaceController extends Controller
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$space) {
+        if (! $space) {
             return response()->json(['message' => 'Espace introuvable ou non autorisé.'], 404);
         }
 
         $amenities = Amenity::where('space_id', $space->id)->get();
 
         return response()->json([
-            'data' => $amenities
+            'data' => $amenities,
         ]);
     }
 }

@@ -17,17 +17,17 @@ class UserNotificationController extends Controller
             ->orderBy('created_at', 'desc')
             ->limit(30)
             ->get()
-            ->map(fn($n) => [
-                'id'         => $n->id,
-                'titre'      => $n->titre,
-                'message'    => $n->message,
-                'type'       => $n->type,
-                'lu'         => $n->lu,
+            ->map(fn ($n) => [
+                'id' => $n->id,
+                'titre' => $n->titre,
+                'message' => $n->message,
+                'type' => $n->type,
+                'lu' => $n->lu,
                 'created_at' => $n->created_at->diffForHumans(),
             ]);
 
         return response()->json([
-            'data'         => $notifications,
+            'data' => $notifications,
             'unread_count' => Notification::where('user_id', $userId)->where('lu', false)->count(),
         ]);
     }

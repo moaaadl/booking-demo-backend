@@ -21,7 +21,7 @@ class Evenement extends Model
         'longitude',
         'capacite',
         'prix',
-        'statut'
+        'statut',
     ];
 
     /**
@@ -29,7 +29,7 @@ class Evenement extends Model
      */
     public function categorie()
     {
-        return $this->belongsTo(\App\Models\Categorie::class, 'categorie_id');
+        return $this->belongsTo(Categorie::class, 'categorie_id');
     }
 
     /**
@@ -37,7 +37,7 @@ class Evenement extends Model
      */
     public function organisateur()
     {
-        return $this->belongsTo(\App\Models\User::class, 'organisateur_id');
+        return $this->belongsTo(User::class, 'organisateur_id');
     }
 
     public function reservationTickets()

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminEventResource;
+use App\Models\Categorie;
 use App\Models\Evenement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Illuminate\Http\Request;
  */
 class AdminEventController extends Controller
 {
+    private const SIGNALES_STATUSES = ['signale', 'annule'];
+
     /**
      * Liste tous les événements avec filtres optionnels.
      *
@@ -24,15 +27,12 @@ class AdminEventController extends Controller
      *   category — filtre sur la colonne `categorie_id`
      *   search   — recherche dans titre et description
      *   per_page — nombre d'items par page (défaut 15)
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\JsonResponse
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage  = (int) $request->get('per_page', 15);
-        $search   = $request->get('search', '');
-        $status   = $request->get('status', '');
+        $perPage = (int) $request->get('per_page', 15);
+        $search = $request->get('search', '');
+        $status = $request->get('status', '');
         $category = $request->get('category', '');
 
         $query = Evenement::with(['organisateur', 'categorie'])
@@ -41,19 +41,38 @@ class AdminEventController extends Controller
                 ->where('titre', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")
             )
-            ->when($status, fn ($q) => $q->where('statut', $status))
+            ->when($status, function ($q) use ($status) {
+                if ($status === 'actifs') {
+                    return $q->whereIn('statut', ['publie', 'en_cours']);
+                } elseif ($status === 'en_attente') {
+                    return $q->where('statut', 'planifie');
+                } elseif ($status === 'signales') {
+                    return $q->whereIn('statut', self::SIGNALES_STATUSES);
+                }
+
+                return $q->where('statut', $status);
+            })
             ->when($category, fn ($q) => $q->where('categorie_id', $category));
 
         $events = $query->latest()->paginate($perPage);
 
+        $stats = [
+            'total' => Evenement::count(),
+            'actifs' => Evenement::whereIn('statut', ['publie', 'en_cours'])->count(),
+            'en_attente' => Evenement::where('statut', 'planifie')->count(),
+            'signales' => Evenement::whereIn('statut', self::SIGNALES_STATUSES)->count(),
+        ];
+
         return response()->json([
             'success' => true,
-            'data'    => AdminEventResource::collection($events),
-            'meta'    => [
+            'data' => AdminEventResource::collection($events),
+            'meta' => [
                 'current_page' => $events->currentPage(),
-                'last_page'    => $events->lastPage(),
-                'per_page'     => $events->perPage(),
-                'total'        => $events->total(),
+                'last_page' => $events->lastPage(),
+                'per_page' => $events->perPage(),
+                'total' => $events->total(),
+                'stats' => $stats,
+                'categories' => Categorie::select('id', 'nom')->get(),
             ],
             'message' => 'Liste des événements récupérée avec succès',
         ], 200);
@@ -61,9 +80,6 @@ class AdminEventController extends Controller
 
     /**
      * Affiche les détails d'un événement spécifique.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
      */
     public function show(int $id): JsonResponse
     {
@@ -73,22 +89,18 @@ class AdminEventController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new AdminEventResource($event),
+            'data' => new AdminEventResource($event),
             'message' => "Détails de l'événement récupérés avec succès",
         ], 200);
     }
 
     /**
-     * Met à jour le statut d'un événement.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * Met à jour le statut d'un événement (endpoint générique).
      */
     public function updateStatus(Request $request, int $id): JsonResponse
     {
         $request->validate([
-            'statut' => 'required|in:publie,planifie,en_cours,termine,annule',
+            'statut' => 'required|in:publie,planifie,en_cours,termine,annule,signale',
         ]);
 
         $event = Evenement::findOrFail($id);
@@ -97,16 +109,67 @@ class AdminEventController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new AdminEventResource($event->load(['organisateur', 'categorie'])),
+            'data' => new AdminEventResource($event->load(['organisateur', 'categorie'])),
             'message' => "Statut de l'événement mis à jour avec succès",
         ], 200);
     }
 
     /**
-     * Supprime un événement.
+     * Approuve un événement — passe le statut à `publie` (actif).
      *
-     * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * PUT /api/admin/events/{id}/approve
+     */
+    public function approve(int $id): JsonResponse
+    {
+        $event = Evenement::findOrFail($id);
+        $event->statut = 'publie';
+        $event->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => new AdminEventResource($event->load(['organisateur', 'categorie'])),
+            'message' => 'Événement approuvé et publié avec succès',
+        ], 200);
+    }
+
+    /**
+     * Rejette un événement — passe le statut à `annule`.
+     *
+     * PUT /api/admin/events/{id}/reject
+     */
+    public function reject(int $id): JsonResponse
+    {
+        $event = Evenement::findOrFail($id);
+        $event->statut = 'annule';
+        $event->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => new AdminEventResource($event->load(['organisateur', 'categorie'])),
+            'message' => 'Événement rejeté avec succès',
+        ], 200);
+    }
+
+    /**
+     * Signale un événement — passe le statut à `signale`.
+     *
+     * PUT /api/admin/events/{id}/flag
+     */
+    public function flag(int $id): JsonResponse
+    {
+        $event = Evenement::findOrFail($id);
+        $event->statut = 'signale';
+        $event->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => new AdminEventResource($event->load(['organisateur', 'categorie'])),
+            'message' => 'Événement signalé avec succès',
+        ], 200);
+    }
+
+    /**
+     * Supprime un événement.
      */
     public function destroy(int $id): JsonResponse
     {

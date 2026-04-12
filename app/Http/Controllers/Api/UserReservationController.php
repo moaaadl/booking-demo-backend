@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\ReservationTicket;
 use App\Http\Resources\ReservationResource;
+use App\Models\ReservationTicket;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class UserReservationController extends Controller
 {
@@ -31,7 +31,7 @@ class UserReservationController extends Controller
                 'total_amount_mad' => $amount_spent,
                 'total_tickets' => $tickets_count,
             ],
-            'data' => ReservationResource::collection($reservations)
+            'data' => ReservationResource::collection($reservations),
         ]);
     }
 
@@ -42,16 +42,16 @@ class UserReservationController extends Controller
         $reservation = ReservationTicket::with('evenement')
             ->where('user_id', $user->id)
             ->where('statut', '!=', 'annule')
-            ->whereHas('evenement', fn($q) => $q->where('date_debut', '>', now()))
+            ->whereHas('evenement', fn ($q) => $q->where('date_debut', '>', now()))
             ->orderByRaw('(SELECT date_debut FROM evenements WHERE id = evenement_id) ASC')
             ->first();
 
-        if (!$reservation || !$reservation->evenement) {
+        if (! $reservation || ! $reservation->evenement) {
             return response()->json(null);
         }
 
         $event = $reservation->evenement;
-        $base  = rtrim(str_replace('/api', '', config('app.url', 'http://127.0.0.1:8000')), '/');
+        $base = rtrim(str_replace('/api', '', config('app.url', 'http://127.0.0.1:8000')), '/');
         $image = $event->image
             ? (str_starts_with($event->image, 'http') ? $event->image : "{$base}/storage/{$event->image}")
             : null;
@@ -59,15 +59,15 @@ class UserReservationController extends Controller
         $daysUntil = (int) Carbon::now()->diffInDays(Carbon::parse($event->date_debut), false);
 
         return response()->json([
-            'event_id'   => $event->id,
-            'title'      => $event->titre,
-            'date'       => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
-            'time'       => Carbon::parse($event->date_debut)->format('H:i'),
-            'venue'      => $event->lieu,
-            'city'       => $event->ville,
-            'image'      => $image,
+            'event_id' => $event->id,
+            'title' => $event->titre,
+            'date' => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
+            'time' => Carbon::parse($event->date_debut)->format('H:i'),
+            'venue' => $event->lieu,
+            'city' => $event->ville,
+            'image' => $image,
             'nb_tickets' => $reservation->nb_tickets,
-            'reference'  => $reservation->reference,
+            'reference' => $reservation->reference,
             'days_until' => $daysUntil,
         ]);
     }

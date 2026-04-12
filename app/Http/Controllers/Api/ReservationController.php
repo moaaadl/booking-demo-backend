@@ -3,21 +3,31 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreReservationRequest;
+use App\Models\Evenement;
+use App\Models\Notification;
+use App\Models\PaiementEvenement;
+use App\Models\ReservationTicket;
+use App\Models\Ticket;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ReservationController extends Controller
 {
     /**
      * Store a newly created resource in storage.
      */
-    public function store(\App\Http\Requests\StoreReservationRequest $request)
+    public function store(StoreReservationRequest $request)
     {
         $validated = $request->validated();
 
-        $evenement = \App\Models\Evenement::findOrFail($validated['evenement_id']);
+        $evenement = Evenement::findOrFail($validated['evenement_id']);
 
         // Count sold tickets
-        $soldTickets = \App\Models\ReservationTicket::where('evenement_id', $evenement->id)
+        $soldTickets = ReservationTicket::where('evenement_id', $evenement->id)
             ->where('statut', '!=', 'annule')
             ->sum('nb_tickets');
 
@@ -26,20 +36,20 @@ class ReservationController extends Controller
         if ($availableSeats < $validated['nb_tickets']) {
             return response()->json([
                 'message' => 'Not enough seats available.',
-                'available_seats' => $availableSeats
+                'available_seats' => $availableSeats,
             ], 422);
         }
 
         try {
-            \Illuminate\Support\Facades\DB::beginTransaction();
+            DB::beginTransaction();
 
             $montantTotal = $evenement->prix * $validated['nb_tickets'];
 
             // Create ReservationTicket
-            $reservation = \App\Models\ReservationTicket::create([
+            $reservation = ReservationTicket::create([
                 'user_id' => $request->user()->id,
                 'evenement_id' => $evenement->id,
-                'reference' => 'RES-' . strtoupper(\Illuminate\Support\Str::random(10)),
+                'reference' => 'RES-'.strtoupper(Str::random(10)),
                 'nb_tickets' => $validated['nb_tickets'],
                 'montant_total' => $montantTotal,
                 'statut' => 'en_attente',
@@ -47,89 +57,89 @@ class ReservationController extends Controller
 
             // Create Tickets
             for ($i = 0; $i < $validated['nb_tickets']; $i++) {
-                \App\Models\Ticket::create([
+                Ticket::create([
                     'reservation_id' => $reservation->id,
-                    'numero' => 'TKT-' . strtoupper(\Illuminate\Support\Str::random(8)),
+                    'numero' => 'TKT-'.strtoupper(Str::random(8)),
                     'statut' => 'valide',
                 ]);
             }
 
             // Create Paiement row
-            \App\Models\PaiementEvenement::create([
+            PaiementEvenement::create([
                 'reservation_id' => $reservation->id,
                 'montant' => $montantTotal,
                 'methode' => $validated['methode_paiement'],
                 'statut' => 'en_attente',
             ]);
 
-            \Illuminate\Support\Facades\DB::commit();
+            DB::commit();
 
-            // Generate QR code as SVG (no Imagick extension needed)
-            $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(200)->generate($reservation->reference);
-            $qrCodeBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrCode);
+            // Generate QR code base64 string
+            $qrCode = QrCode::format('svg')->size(200)->generate($reservation->reference);
+            $qrCodeBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrCode);
 
             // Store it in the reservation
             $reservation->qr_code = $qrCodeBase64;
             $reservation->save();
 
-        }
-        catch (\Exception $e) {
-            \Illuminate\Support\Facades\DB::rollBack();
+        } catch (\Exception $e) {
+            DB::rollBack();
+
             return response()->json([
                 'message' => 'Reservation failed',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
 
         // Notify the buyer
         try {
-            \App\Models\Notification::create([
+            Notification::create([
                 'user_id' => $reservation->user_id,
-                'titre'   => 'Réservation confirmée',
+                'titre' => 'Réservation confirmée',
                 'message' => "Votre réservation de {$validated['nb_tickets']} billet(s) pour « {$evenement->titre} » a bien été enregistrée. Référence : {$reservation->reference}.",
-                'type'    => 'reservation_confirmed',
-                'lu'      => false,
+                'type' => 'reservation_confirmed',
+                'lu' => false,
             ]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning('Buyer notification failed: ' . $e->getMessage());
+            Log::warning('Buyer notification failed: '.$e->getMessage());
         }
 
         // Fire organizer notifications — isolated so a failure here never breaks the reservation response
         try {
-            $totalSold = \App\Models\ReservationTicket::where('evenement_id', $evenement->id)
+            $totalSold = ReservationTicket::where('evenement_id', $evenement->id)
                 ->where('statut', '!=', 'annule')
                 ->sum('nb_tickets');
 
             $nb = $validated['nb_tickets'];
-            \App\Models\Notification::create([
+            Notification::create([
                 'user_id' => $evenement->organisateur_id,
-                'titre'   => $nb === 1 ? '1 billet vendu' : "{$nb} billets vendus",
-                'message' => "{$nb} billet(s) vendu(s) pour « {$evenement->titre} ». Revenu : " . number_format($montantTotal, 0, ',', ' ') . " MAD.",
-                'type'    => 'ticket_sold',
-                'lu'      => false,
+                'titre' => $nb === 1 ? '1 billet vendu' : "{$nb} billets vendus",
+                'message' => "{$nb} billet(s) vendu(s) pour « {$evenement->titre} ». Revenu : ".number_format($montantTotal, 0, ',', ' ').' MAD.',
+                'type' => 'ticket_sold',
+                'lu' => false,
             ]);
 
             if ($evenement->capacite > 0) {
                 $fillRate = ($totalSold / $evenement->capacite) * 100;
                 $prevFillRate = (($totalSold - $nb) / $evenement->capacite) * 100;
                 if ($fillRate >= 90 && $prevFillRate < 90) {
-                    \App\Models\Notification::create([
+                    Notification::create([
                         'user_id' => $evenement->organisateur_id,
-                        'titre'   => 'Événement presque complet',
-                        'message' => "« {$evenement->titre} » est rempli à " . round($fillRate) . "%. Il ne reste que " . ($evenement->capacite - $totalSold) . " place(s).",
-                        'type'    => 'capacity_alert',
-                        'lu'      => false,
+                        'titre' => 'Événement presque complet',
+                        'message' => "« {$evenement->titre} » est rempli à ".round($fillRate).'%. Il ne reste que '.($evenement->capacite - $totalSold).' place(s).',
+                        'type' => 'capacity_alert',
+                        'lu' => false,
                     ]);
                 }
             }
         } catch (\Exception $e) {
             // Notification failure is non-fatal — log and continue
-            \Illuminate\Support\Facades\Log::warning('Organizer notification failed: ' . $e->getMessage());
+            Log::warning('Organizer notification failed: '.$e->getMessage());
         }
 
         return response()->json([
             'message' => 'Reservation created successfully',
-            'data'    => $reservation
+            'data' => $reservation,
         ], 201);
     }
 
@@ -138,15 +148,15 @@ class ReservationController extends Controller
      */
     public function download($id)
     {
-        $reservation = \App\Models\ReservationTicket::with(['evenement', 'user'])->findOrFail($id);
+        $reservation = ReservationTicket::with(['evenement', 'user'])->findOrFail($id);
 
         if (auth()->id() !== $reservation->user_id) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
         $html = view('pdf.ticket', compact('reservation'))->render();
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html);
+        $pdf = Pdf::loadHTML($html);
 
-        return $pdf->download('ticket-' . $reservation->reference . '.pdf');
+        return $pdf->download('ticket-'.$reservation->reference.'.pdf');
     }
 }

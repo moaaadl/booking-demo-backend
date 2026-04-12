@@ -34,6 +34,6 @@ class Space extends Model
 
     public function organisateur()
     {
-        return $this->belongsTo(\App\Models\Organisateur::class, 'organisateur_id', 'user_id');
+        return $this->belongsTo(Organisateur::class, 'organisateur_id', 'user_id');
     }
 }

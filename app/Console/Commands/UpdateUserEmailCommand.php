@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use Illuminate\Console\Command;
 
 class UpdateUserEmailCommand extends Command
@@ -12,16 +13,17 @@ class UpdateUserEmailCommand extends Command
      * @var string
      */
     protected $signature = 'user:update-email';
+
     protected $description = 'Update first user email for testing';
 
     public function handle()
     {
-        $user = \App\Models\User::first();
+        $user = User::first();
         if ($user) {
             $user->update(['email' => 'anouarkatif@gmail.com']);
             $this->info("Email updated for: {$user->name}");
         } else {
-            $this->error("No user found.");
+            $this->error('No user found.');
         }
     }
 }

@@ -18,6 +18,6 @@ class Categorie extends Model
      */
     public function evenements()
     {
-        return $this->hasMany(\App\Models\Evenement::class, 'categorie_id');
+        return $this->hasMany(Evenement::class, 'categorie_id');
     }
 }

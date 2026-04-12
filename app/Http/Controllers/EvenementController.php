@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Evenement;
-use Illuminate\Http\Request;
 use App\Http\Resources\EventResource;
+use App\Models\Evenement;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class EvenementController extends Controller
 {
     /**
      * Display a listing of the events with filters.
      *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -25,7 +25,7 @@ class EvenementController extends Controller
         if ($request->has('category')) {
             $query->whereHas('categorie', function ($q) use ($request) {
                 $q->where('slug', $request->input('category'))
-                  ->orWhere('id', $request->input('category'));
+                    ->orWhere('id', $request->input('category'));
             });
         } elseif ($request->has('categorie_id')) {
             $query->where('categorie_id', $request->input('categorie_id'));
@@ -33,9 +33,9 @@ class EvenementController extends Controller
 
         // 2. City filter
         if ($request->has('city')) {
-            $query->where('ville', 'like', '%' . $request->input('city') . '%');
+            $query->where('ville', 'like', '%'.$request->input('city').'%');
         } elseif ($request->has('ville')) {
-            $query->where('ville', 'like', '%' . $request->input('ville') . '%');
+            $query->where('ville', 'like', '%'.$request->input('ville').'%');
         }
 
         // 3. Date filter
@@ -48,8 +48,8 @@ class EvenementController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('titre', 'like', "%{$search}%")
-                  ->orWhere('ville', 'like', "%{$search}%")
-                  ->orWhere('lieu', 'like', "%{$search}%");
+                    ->orWhere('ville', 'like', "%{$search}%")
+                    ->orWhere('lieu', 'like', "%{$search}%");
             });
         }
 
@@ -65,7 +65,7 @@ class EvenementController extends Controller
      * Display the specified event.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show($id)
     {

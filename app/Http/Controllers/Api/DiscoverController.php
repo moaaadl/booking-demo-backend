@@ -33,7 +33,7 @@ class DiscoverController extends Controller
 
         // Optional: city filter
         if ($request->filled('city')) {
-            $query->where('ville', 'like', '%' . $request->input('city') . '%');
+            $query->where('ville', 'like', '%'.$request->input('city').'%');
         }
 
         // Optional: date filter
@@ -43,7 +43,7 @@ class DiscoverController extends Controller
 
         // Optional: search by title
         if ($request->filled('search')) {
-            $query->where('titre', 'like', '%' . $request->input('search') . '%');
+            $query->where('titre', 'like', '%'.$request->input('search').'%');
         }
 
         // Order by newest first

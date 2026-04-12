@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Evenement;
-use App\Models\PaiementEvenement;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -15,10 +15,22 @@ use Illuminate\Http\JsonResponse;
  */
 class RecentEventsController extends Controller
 {
+    private const PAID_PAYMENT_STATUSES = ['paye', 'completed'];
+
+    private const EVENT_STATUS_LABELS = [
+        'publie' => 'Publié',
+        'en_cours' => 'En cours',
+        'planifie' => 'Planifié',
+        'termine' => 'Terminé',
+        'annule' => 'Annulé',
+        'signale' => 'Signalé',
+        // Legacy values kept for backward compatibility
+        'approuve' => 'Publié',
+        'en_attente' => 'Planifié',
+    ];
+
     /**
      * Retourne les 5 événements les plus récents.
-     *
-     * @return \Illuminate\Http\JsonResponse
      */
     public function index(): JsonResponse
     {
@@ -27,41 +39,36 @@ class RecentEventsController extends Controller
             ->take(5)
             ->get()
             ->map(function (Evenement $event) {
-                // Calculer les revenus réels depuis les paiements complétés
+                // Calculer les revenus réels depuis les paiements validés
                 $revenue = $event->reservationTickets
-                    ->filter(fn($r) => $r->paiement !== null)
-                    ->sum(fn($r) => $r->paiement->statut === 'completed'
+                    ->filter(fn ($r) => $r->paiement !== null)
+                    ->sum(fn ($r) => in_array($r->paiement->statut, self::PAID_PAYMENT_STATUSES, true)
                         ? (float) $r->paiement->montant
                         : 0
                     );
 
-                // Mapper le statut DB vers un label affichable
-                $statusMap = [
-                    'approuve'   => 'Actif',
-                    'en_attente' => 'Draft',
-                    'annule'     => 'Complet',
-                ];
+                $statusLabel = self::EVENT_STATUS_LABELS[$event->statut] ?? ucfirst((string) $event->statut);
 
                 return [
-                    'id'        => $event->id,
+                    'id' => $event->id,
                     'thumbnail' => $event->image
                         ? (str_starts_with($event->image, 'http')
                             ? $event->image
-                            : asset('storage/' . $event->image))
+                            : asset('storage/'.$event->image))
                         : null,
-                    'name'      => $event->titre,
-                    'date'      => $event->date_debut
-                        ? \Carbon\Carbon::parse($event->date_debut)->format('Y-m-d')
+                    'name' => $event->titre,
+                    'date' => $event->date_debut
+                        ? Carbon::parse($event->date_debut)->format('Y-m-d')
                         : null,
-                    'revenue'   => $revenue,
-                    'status'    => $statusMap[$event->statut] ?? 'Draft',
+                    'revenue' => $revenue,
+                    'status' => $statusLabel,
                     'statut_raw' => $event->statut,
                 ];
             });
 
         return response()->json([
             'success' => true,
-            'data'    => $events,
+            'data' => $events,
             'message' => 'Événements récents récupérés avec succès',
         ], 200);
     }

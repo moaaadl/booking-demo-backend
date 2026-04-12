@@ -23,10 +23,10 @@ return new class extends Migration
             $table->string('ville');
             $table->decimal('prix_heure', 10, 2)->nullable();
             $table->decimal('prix_jour', 10, 2)->nullable();
-            $table->enum('statut' , ['disponible', 'occupe', 'maintenance'])->default('disponible');
+            $table->enum('statut', ['disponible', 'occupe', 'maintenance'])->default('disponible');
             $table->json('photos')->nullable();
             $table->timestamps();
-            
+
             $table->foreign('organisateur_id')->references('user_id')->on('organisateurs');
         });
     }

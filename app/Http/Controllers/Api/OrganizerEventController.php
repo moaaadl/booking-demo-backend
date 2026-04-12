@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Evenement;
 use App\Http\Resources\OrganizerEventResource;
+use App\Models\Evenement;
+use App\Models\ReservationTicket;
+use Illuminate\Http\Request;
 
 class OrganizerEventController extends Controller
 {
@@ -14,15 +15,15 @@ class OrganizerEventController extends Controller
         $user = $request->user();
         $organisateur = $user->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json([
                 'data' => [],
                 'meta' => [],
                 'stats' => [
                     'scheduled_events' => 0,
                     'projected_revenue' => 0,
-                    'tickets_sold_quarter' => 0
-                ]
+                    'tickets_sold_quarter' => 0,
+                ],
             ]);
         }
 
@@ -48,8 +49,8 @@ class OrganizerEventController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('titre', 'like', "%{$search}%")
-                  ->orWhere('ville', 'like', "%{$search}%")
-                  ->orWhere('lieu', 'like', "%{$search}%");
+                    ->orWhere('ville', 'like', "%{$search}%")
+                    ->orWhere('lieu', 'like', "%{$search}%");
             });
         }
 
@@ -61,64 +62,66 @@ class OrganizerEventController extends Controller
             ->whereIn('statut', ['planifie', 'en_cours'])
             ->count();
 
-        $projected_revenue = \App\Models\ReservationTicket::whereIn('evenement_id', $orgEventIds)
+        $projected_revenue = ReservationTicket::whereIn('evenement_id', $orgEventIds)
             ->where('statut', '!=', 'annule')
             ->sum('montant_total');
 
         $quarterStart = now()->startOfQuarter();
-        $tickets_sold_quarter = \App\Models\ReservationTicket::whereIn('evenement_id', $orgEventIds)
+        $tickets_sold_quarter = ReservationTicket::whereIn('evenement_id', $orgEventIds)
             ->where('statut', '!=', 'annule')
             ->where('created_at', '>=', $quarterStart)
             ->sum('nb_tickets');
 
         return OrganizerEventResource::collection($events)->additional([
             'stats' => [
-                'scheduled_events'    => $scheduled_events,
-                'projected_revenue'   => (float) $projected_revenue,
+                'scheduled_events' => $scheduled_events,
+                'projected_revenue' => (float) $projected_revenue,
                 'tickets_sold_quarter' => (int) $tickets_sold_quarter,
-            ]
+            ],
         ]);
     }
 
     public function update(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
-        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+        if (! $organisateur) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
 
         $event = Evenement::where('id', $id)
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return response()->json(['message' => 'Événement introuvable ou non autorisé.'], 404);
         }
 
         $validated = $request->validate([
-            'title'        => 'required|string|max:255',
-            'description'  => 'nullable|string',
-            'cover_image'  => 'nullable|string',
-            'category_id'  => 'nullable|exists:categories,id',
-            'date_start'   => 'nullable|date',
-            'date_end'     => 'nullable|date|after_or_equal:date_start',
-            'capacity'     => 'nullable|integer|min:1',
-            'location'     => 'nullable|string|max:255',
-            'city'         => 'nullable|string|max:255',
-            'address'      => 'nullable|string|max:255',
-            'price'        => 'nullable|numeric|min:0',
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'cover_image' => 'nullable|string',
+            'category_id' => 'nullable|exists:categories,id',
+            'date_start' => 'nullable|date',
+            'date_end' => 'nullable|date|after_or_equal:date_start',
+            'capacity' => 'nullable|integer|min:1',
+            'location' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'price' => 'nullable|numeric|min:0',
         ]);
 
         $event->update([
-            'titre'          => $validated['title'],
-            'description'    => $validated['description'] ?? $event->description,
-            'image'          => $validated['cover_image'] ?? $event->image,
-            'categorie_id'   => $validated['category_id'] ?? $event->categorie_id,
-            'date_debut'     => $validated['date_start'] ?? $event->date_debut,
-            'date_fin'       => $validated['date_end'] ?? $event->date_fin,
-            'lieu'           => $validated['location'] ?? $event->lieu,
-            'ville'          => $validated['city'] ?? $event->ville,
-            'adresse'        => $validated['address'] ?? $event->adresse,
-            'capacite'       => $validated['capacity'] ?? $event->capacite,
-            'prix'           => $validated['price'] ?? $event->prix,
+            'titre' => $validated['title'],
+            'description' => $validated['description'] ?? $event->description,
+            'image' => $validated['cover_image'] ?? $event->image,
+            'categorie_id' => $validated['category_id'] ?? $event->categorie_id,
+            'date_debut' => $validated['date_start'] ?? $event->date_debut,
+            'date_fin' => $validated['date_end'] ?? $event->date_fin,
+            'lieu' => $validated['location'] ?? $event->lieu,
+            'ville' => $validated['city'] ?? $event->ville,
+            'adresse' => $validated['address'] ?? $event->adresse,
+            'capacite' => $validated['capacity'] ?? $event->capacite,
+            'prix' => $validated['price'] ?? $event->prix,
         ]);
 
         return response()->json(['message' => 'Événement mis à jour avec succès.', 'event' => $event]);
@@ -127,13 +130,15 @@ class OrganizerEventController extends Controller
     public function destroy(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+        if (! $organisateur) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
 
         $event = Evenement::where('id', $id)
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return response()->json(['message' => 'Événement introuvable ou non autorisé.'], 404);
         }
 
@@ -146,13 +151,15 @@ class OrganizerEventController extends Controller
     public function archive(Request $request, $id)
     {
         $organisateur = $request->user()->organisateur;
-        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+        if (! $organisateur) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
 
         $event = Evenement::where('id', $id)
             ->where('organisateur_id', $organisateur->user_id)
             ->first();
 
-        if (!$event) {
+        if (! $event) {
             return response()->json(['message' => 'Événement introuvable ou non autorisé.'], 404);
         }
 
@@ -164,16 +171,19 @@ class OrganizerEventController extends Controller
     public function uploadImage(Request $request)
     {
         $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
-        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+        if (! $organisateur) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
 
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240'
+            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         if ($request->hasFile('image')) {
             $path = $request->file('image')->store('events/covers', 'public');
+
             return response()->json([
-                'url' => asset('storage/' . $path)
+                'url' => asset('storage/'.$path),
             ]);
         }
 
@@ -183,7 +193,9 @@ class OrganizerEventController extends Controller
     public function store(Request $request)
     {
         $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
-        if (!$organisateur) return response()->json(['message' => 'Non autorisé.'], 403);
+        if (! $organisateur) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -196,7 +208,7 @@ class OrganizerEventController extends Controller
             'location' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:255',
-            'price' => 'nullable|numeric|min:0'
+            'price' => 'nullable|numeric|min:0',
         ]);
 
         $event = Evenement::create([
@@ -212,12 +224,12 @@ class OrganizerEventController extends Controller
             'adresse' => $validated['address'] ?? null,
             'capacite' => $validated['capacity'] ?? 100,
             'prix' => $validated['price'] ?? 0,
-            'statut' => 'planifie'
+            'statut' => 'planifie',
         ]);
 
         return response()->json([
             'message' => 'Événement créé avec succès.',
-            'event' => $event
+            'event' => $event,
         ]);
     }
 }

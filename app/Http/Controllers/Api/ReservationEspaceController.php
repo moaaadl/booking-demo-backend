@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
-use App\Models\Space;
+use App\Mail\SpaceReservationConfirmedMail;
 use App\Models\ReservationEspace;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use App\Models\Space;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ReservationEspaceController extends Controller
 {
@@ -33,14 +36,14 @@ class ReservationEspaceController extends Controller
                     ->orWhereBetween('date_fin', [$startDate, $endDate])
                     ->orWhere(function ($q) use ($startDate, $endDate) {
                         $q->where('date_debut', '<=', $startDate)
-                          ->where('date_fin', '>=', $endDate);
+                            ->where('date_fin', '>=', $endDate);
                     });
             })
             ->exists();
 
         if ($overlap) {
             return response()->json([
-                'message' => 'Ces dates sont déjà réservées'
+                'message' => 'Ces dates sont déjà réservées',
             ], 422);
         }
 
@@ -51,7 +54,7 @@ class ReservationEspaceController extends Controller
         $reservation = ReservationEspace::create([
             'user_id' => Auth::id(),
             'espace_id' => $space->id,
-            'reference' => 'RES-' . strtoupper(Str::random(8)),
+            'reference' => 'RES-'.strtoupper(Str::random(8)),
             'date_debut' => $startDate->toDateString(),
             'date_fin' => $endDate->toDateString(),
             'heure_debut' => '08:00:00', // Default times
@@ -63,8 +66,8 @@ class ReservationEspaceController extends Controller
         return response()->json([
             'message' => 'Réservation créée avec succès',
             'data' => [
-                'id' => $reservation->id
-            ]
+                'id' => $reservation->id,
+            ],
         ], 201);
     }
 
@@ -74,9 +77,9 @@ class ReservationEspaceController extends Controller
             // ->where('user_id', Auth::id()) // Commented for testing purposes
             ->first();
 
-        if (!$reservation) {
+        if (! $reservation) {
             return response()->json([
-                'message' => 'Réservation introuvable'
+                'message' => 'Réservation introuvable',
             ], 404);
         }
 
@@ -88,10 +91,10 @@ class ReservationEspaceController extends Controller
                 'expiration' => 'required_if:payment_method,card',
                 'cvc' => 'required_if:payment_method,card|digits:3',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json([
                 'message' => 'Données invalides',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         }
 
@@ -101,19 +104,19 @@ class ReservationEspaceController extends Controller
         try {
             $user = $reservation->user;
             if ($user && $user->email) {
-                \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\SpaceReservationConfirmedMail($reservation->load('espace')));
+                Mail::to($user->email)->send(new SpaceReservationConfirmedMail($reservation->load('espace')));
             }
         } catch (\Exception $e) {
             // Log l'erreur mais ne bloque pas le processus de paiement
-            \Illuminate\Support\Facades\Log::error("Échec de l'envoi de l'email de confirmation pour la réservation {$reservation->id}: " . $e->getMessage());
+            Log::error("Échec de l'envoi de l'email de confirmation pour la réservation {$reservation->id}: ".$e->getMessage());
         }
 
         return response()->json([
             'message' => 'Paiement effectué avec succès',
             'data' => [
                 'id' => $reservation->id,
-                'status' => 'confirmed'
-            ]
+                'status' => 'confirmed',
+            ],
         ]);
     }
 }

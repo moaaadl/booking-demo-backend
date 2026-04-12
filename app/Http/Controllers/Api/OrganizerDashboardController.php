@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Evenement;
 use App\Models\ReservationTicket;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class OrganizerDashboardController extends Controller
 {
@@ -15,12 +15,12 @@ class OrganizerDashboardController extends Controller
         $user = $request->user();
         $organisateur = $user->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json([
                 'published_count' => 0,
                 'total_revenue' => 0,
                 'tickets_sold' => 0,
-                'conversion_rate' => 0
+                'conversion_rate' => 0,
             ]);
         }
 
@@ -42,10 +42,10 @@ class OrganizerDashboardController extends Controller
         $conversion_rate = $total_capacity > 0 ? round(($tickets_sold / $total_capacity) * 100, 1) : 0;
 
         return response()->json([
-            'published_count'  => $published_count,
-            'total_revenue'    => (float) $total_revenue,
-            'tickets_sold'     => (int) $tickets_sold,
-            'conversion_rate'  => $conversion_rate,
+            'published_count' => $published_count,
+            'total_revenue' => (float) $total_revenue,
+            'tickets_sold' => (int) $tickets_sold,
+            'conversion_rate' => $conversion_rate,
         ]);
     }
 
@@ -54,7 +54,7 @@ class OrganizerDashboardController extends Controller
         $user = $request->user();
         $organisateur = $user->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json([]);
         }
 
@@ -77,20 +77,20 @@ class OrganizerDashboardController extends Controller
                     $statusColor = '#EF4444';
                 }
 
-                $thumbnail = $event->image ? (str_starts_with($event->image, 'http') ? $event->image : asset('storage/' . $event->image)) : '/images/event-placeholder.jpg';
+                $thumbnail = $event->image ? (str_starts_with($event->image, 'http') ? $event->image : asset('storage/'.$event->image)) : '/images/event-placeholder.jpg';
 
                 $revenue = ReservationTicket::where('evenement_id', $event->id)
                     ->where('statut', '!=', 'annule')
                     ->sum('montant_total');
 
                 return [
-                    'id'          => $event->id,
-                    'thumbnail'   => $thumbnail,
-                    'name'        => $event->titre,
-                    'city'        => $event->ville ?: 'Lieu non spécifié',
-                    'date'        => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
-                    'revenue'     => (float) $revenue,
-                    'status'      => $uiStatus,
+                    'id' => $event->id,
+                    'thumbnail' => $thumbnail,
+                    'name' => $event->titre,
+                    'city' => $event->ville ?: 'Lieu non spécifié',
+                    'date' => Carbon::parse($event->date_debut)->translatedFormat('d F Y'),
+                    'revenue' => (float) $revenue,
+                    'status' => $uiStatus,
                     'statusColor' => $statusColor,
                 ];
             });
@@ -101,29 +101,29 @@ class OrganizerDashboardController extends Controller
         return response()->json([]);
     }
 
-    public function activityFeed(Request $request) 
+    public function activityFeed(Request $request)
     {
-        // ActivityFeed model does not routinely exist by default, 
+        // ActivityFeed model does not routinely exist by default,
         // therefore providing realistic fallbacks directly tied to the prompt context.
         return response()->json([
             [
                 'id' => 1,
                 'color' => '#10B981',
                 'text' => 'Sarah Johnson a réservé 4 billets pour Festival de Musique d\'Été',
-                'timestamp' => 'Il y a 5 min'
+                'timestamp' => 'Il y a 5 min',
             ],
             [
                 'id' => 2,
                 'color' => '#0088FF',
                 'text' => 'Paiement de 356 MAD reçu via PayPal',
-                'timestamp' => 'Il y a 18 min'
+                'timestamp' => 'Il y a 18 min',
             ],
             [
                 'id' => 3,
                 'color' => '#F59E0B',
                 'text' => 'Michael Brown a annulé sa réservation',
-                'timestamp' => 'Il y a 1h'
-            ]
+                'timestamp' => 'Il y a 1h',
+            ],
         ]);
     }
 }

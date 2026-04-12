@@ -12,7 +12,7 @@ class OrganizerPaymentController extends Controller
     {
         $organisateur = $request->user()->organisateur;
 
-        if (!$organisateur) {
+        if (! $organisateur) {
             return response()->json(['data' => [], 'meta' => []]);
         }
 
@@ -26,7 +26,7 @@ class OrganizerPaymentController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->whereHas('reservation.user', function ($q2) use ($search) {
                     $q2->where('name', 'like', "%{$search}%")
-                       ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
                 })->orWhereHas('reservation.evenement', function ($q2) use ($search) {
                     $q2->where('titre', 'like', "%{$search}%");
                 })->orWhereHas('reservation', function ($q2) use ($search) {
@@ -43,20 +43,20 @@ class OrganizerPaymentController extends Controller
 
         $data = $payments->map(function ($payment) {
             $reservation = $payment->reservation;
-            $user        = $reservation?->user;
-            $event       = $reservation?->evenement;
+            $user = $reservation?->user;
+            $event = $reservation?->evenement;
 
             return [
-                'id'         => $payment->id,
-                'reference'  => $reservation?->reference ?? '—',
+                'id' => $payment->id,
+                'reference' => $reservation?->reference ?? '—',
                 'buyer_name' => $user?->name ?? 'Inconnu',
-                'buyer_email'=> $user?->email ?? '—',
+                'buyer_email' => $user?->email ?? '—',
                 'event_name' => $event?->titre ?? 'Événement supprimé',
                 'nb_tickets' => $reservation?->nb_tickets ?? 0,
-                'amount'     => (float) $payment->montant,
-                'method'     => $payment->methode,
-                'status'     => $payment->statut,
-                'date'       => $payment->created_at->format('d/m/Y H:i'),
+                'amount' => (float) $payment->montant,
+                'method' => $payment->methode,
+                'status' => $payment->statut,
+                'date' => $payment->created_at->format('d/m/Y H:i'),
             ];
         });
 
@@ -64,10 +64,10 @@ class OrganizerPaymentController extends Controller
             'data' => $data,
             'meta' => [
                 'current_page' => $payments->currentPage(),
-                'last_page'    => $payments->lastPage(),
-                'total'        => $payments->total(),
-                'from'         => $payments->firstItem(),
-                'to'           => $payments->lastItem(),
+                'last_page' => $payments->lastPage(),
+                'total' => $payments->total(),
+                'from' => $payments->firstItem(),
+                'to' => $payments->lastItem(),
             ],
         ]);
     }

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Evenement;
-use App\Models\Review;
 use App\Models\ReservationTicket;
+use App\Models\Review;
+use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
@@ -29,12 +29,12 @@ class ReviewController extends Controller
     public function store(Request $request, $id)
     {
         $request->validate([
-            'rating'  => 'required|integer|min:1|max:5',
+            'rating' => 'required|integer|min:1|max:5',
             'comment' => 'nullable|string|max:1000',
         ]);
 
         $user = $request->user();
-        
+
         // Ensure event exists
         $event = Evenement::findOrFail($id);
 
@@ -44,9 +44,9 @@ class ReviewController extends Controller
             ->whereIn('statut', ['confirme', 'paye', 'termine', 'valide'])
             ->exists();
 
-        if (!$hasAttended) {
+        if (! $hasAttended) {
             return response()->json([
-                'message' => 'Vous ne pouvez laisser un avis que si vous avez assisté à cet événement.'
+                'message' => 'Vous ne pouvez laisser un avis que si vous avez assisté à cet événement.',
             ], 403);
         }
 
@@ -57,20 +57,20 @@ class ReviewController extends Controller
 
         if ($existingReview) {
             return response()->json([
-                'message' => 'Vous avez déjà laissé un avis pour cet événement.'
+                'message' => 'Vous avez déjà laissé un avis pour cet événement.',
             ], 400);
         }
 
         $review = Review::create([
-            'user_id'      => $user->id,
+            'user_id' => $user->id,
             'evenement_id' => $id,
-            'rating'       => $request->rating,
-            'comment'      => $request->comment,
+            'rating' => $request->rating,
+            'comment' => $request->comment,
         ]);
 
         return response()->json([
             'message' => 'Avis ajouté avec succès.',
-            'review'  => $review->load('user:id,name,avatar')
+            'review' => $review->load('user:id,name,avatar'),
         ], 201);
     }
 

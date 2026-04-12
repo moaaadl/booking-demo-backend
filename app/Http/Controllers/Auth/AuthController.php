@@ -39,7 +39,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string']
+            'password' => ['required', 'string'],
         ], [
             'password.required' => 'Le champ password est obligatoire.',
         ]);
@@ -48,6 +48,10 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
+        }
+
+        if ($user->is_suspended) {
+            return response()->json(['message' => 'Your account has been suspended. Please contact support.'], 403);
         }
 
         return response()->json([
