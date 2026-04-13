@@ -1,0 +1,62 @@
+image: php:8.2-cli
+
+stages:
+  - setup
+  - verify
+  - deploy
+
+variables:
+  DB_CONNECTION: sqlite
+  DB_DATABASE: ":memory:"
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}-composer
+  paths:
+    - vendor/
+
+setup_app:
+  stage: setup
+  script:
+    # Install required system dependencies
+    - apt-get update && apt-get install -y git zip unzip libpng-dev libonig-dev libxml2-dev
+    - docker-php-ext-install pdo pdo_sqlite mbstring bcmath
+    
+    # Install Composer
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    
+    # Install PHP dependencies
+    - composer install --no-interaction --prefer-dist --optimize-autoloader
+    
+    # Setup .env and app key
+    - cp .env.example .env
+    - php artisan key:generate
+  artifacts:
+    paths:
+      - vendor/
+      - .env
+
+run_tests_and_lint:
+  stage: verify
+  dependencies:
+    - setup_app
+  script:
+    - apt-get update && apt-get install -y libpng-dev libonig-dev libxml2-dev
+    - docker-php-ext-install pdo pdo_sqlite mbstring bcmath
+    
+    # Run tests (runs config:clear and php artisan test as established in composer.json)
+    - composer test
+    
+    # Run code styling checks (Pint)
+    - composer lint
+
+trigger_render_deployment:
+  stage: deploy
+  dependencies: []
+  script:
+    - apt-get update && apt-get install -y curl
+    - echo "Triggering Render Deployment..."
+    - curl -v "$RENDER_DEPLOY_HOOK_URL"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "Dev"
+  environment:
+    name: production
