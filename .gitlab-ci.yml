@@ -18,7 +18,7 @@ setup_app:
   stage: setup
   script:
     # Install required system dependencies
-    - apt-get update && apt-get install -y git zip unzip libpng-dev libonig-dev libxml2-dev
+    - apt-get update && apt-get install -y git zip unzip libpng-dev libonig-dev libxml2-dev libsqlite3-dev
     - docker-php-ext-install pdo pdo_sqlite mbstring bcmath
     
     # Install Composer
@@ -40,7 +40,7 @@ run_tests_and_lint:
   dependencies:
     - setup_app
   script:
-    - apt-get update && apt-get install -y libpng-dev libonig-dev libxml2-dev
+    - apt-get update && apt-get install -y libpng-dev libonig-dev libxml2-dev libsqlite3-dev
     - docker-php-ext-install pdo pdo_sqlite mbstring bcmath
     
     # Run tests (runs config:clear and php artisan test as established in composer.json)
