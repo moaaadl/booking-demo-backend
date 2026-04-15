@@ -24,7 +24,7 @@ class OrganizerCheckInController extends Controller
         }
 
         $events = Evenement::where('organisateur_id', $organisateur->user_id)
-            ->whereIn('statut', ['planifie', 'en_cours'])
+            ->whereIn('statut', ['planifie', 'en_cours', 'publie'])
             ->orderBy('date_debut', 'asc')
             ->get(['id', 'titre', 'lieu', 'ville', 'date_debut']);
 
