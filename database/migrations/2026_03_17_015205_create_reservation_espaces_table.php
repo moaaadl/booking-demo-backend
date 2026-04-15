@@ -21,7 +21,7 @@ return new class extends Migration
             $table->time('heure_debut');
             $table->time('heure_fin');
             $table->decimal('montant_total', 10, 2);
-            $table->enum('statut' , ['en_attente', 'confirme', 'annule'])->default('en_attente');
+            $table->enum('statut', ['en_attente', 'confirme', 'annule'])->default('en_attente');
             $table->timestamps();
         });
     }

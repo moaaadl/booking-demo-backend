@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('ville');
             $table->integer('capacite');
             $table->decimal('prix', 10, 2)->default(0);
-            $table->enum('statut' , ['planifie', 'en_cours', 'termine', 'annule'])->default('planifie');
+            $table->enum('statut', ['planifie', 'en_cours', 'termine', 'annule'])->default('planifie');
             $table->timestamps();
 
             $table->foreign('organisateur_id')->references('user_id')->on('organisateurs');

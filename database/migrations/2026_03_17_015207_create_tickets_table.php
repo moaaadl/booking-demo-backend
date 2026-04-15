@@ -13,11 +13,10 @@ return new class extends Migration
     {
         Schema::create('tickets', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('reservation_ticket_id')->constrained('reservation_tickets');
-            $table->uuid('uuid')->unique();
+            $table->foreignId('reservation_id')->constrained('reservation_tickets');
             $table->string('numero')->unique();
-            $table->enum('statut' , ['valide', 'invalide', 'scanne'])->default('valide');
-            $table->timestamp('scanned_at')->nullable();
+            $table->enum('statut', ['valide', 'utilise', 'annule'])->default('valide');
+            $table->string('image_path_qr_code')->nullable();
             $table->timestamps();
         });
     }

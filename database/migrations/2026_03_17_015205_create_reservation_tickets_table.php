@@ -18,7 +18,8 @@ return new class extends Migration
             $table->string('reference')->unique();
             $table->integer('nb_tickets');
             $table->decimal('montant_total', 10, 2);
-            $table->enum('statut' , ['en_attente', 'confirme', 'annule'])->default('en_attente');
+            $table->enum('statut', ['en_attente', 'confirme', 'annule'])->default('en_attente');
+            $table->longText('qr_code')->nullable();
             $table->timestamps();
         });
     }

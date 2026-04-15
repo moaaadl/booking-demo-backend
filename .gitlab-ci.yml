@@ -1,0 +1,45 @@
+image: lorisleiva/laravel-docker:8.3
+
+stages:
+  - setup
+  - verify
+  - deploy
+
+variables:
+  DB_CONNECTION: sqlite
+  DB_DATABASE: ":memory:"
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}-composer
+  paths:
+    - vendor/
+
+setup_app:
+  stage: setup
+  script:
+    - composer install --no-interaction --prefer-dist --optimize-autoloader
+    - cp .env.example .env
+    - php artisan key:generate
+  artifacts:
+    paths:
+      - vendor/
+      - .env
+
+run_tests_and_lint:
+  stage: verify
+  dependencies:
+    - setup_app
+  script:
+    - composer test
+    - composer lint
+
+trigger_render_deployment:
+  stage: deploy
+  dependencies: []
+  script:
+    - echo "Triggering Render Deployment..."
+    - curl -v "$RENDER_DEPLOY_HOOK_URL"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "Dev"
+  environment:
+    name: production
