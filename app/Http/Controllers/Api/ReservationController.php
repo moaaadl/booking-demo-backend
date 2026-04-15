@@ -193,15 +193,19 @@ class ReservationController extends Controller
      */
     public function download($id)
     {
-        $reservation = ReservationTicket::with(['evenement', 'user'])->findOrFail($id);
+        $reservation = ReservationTicket::with([
+            'evenement.categorie',
+            'user',
+            'tickets',
+        ])->findOrFail($id);
 
         if (auth()->id() !== $reservation->user_id) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
-        $html = view('pdf.ticket', compact('reservation'))->render();
-        $pdf = Pdf::loadHTML($html);
+        $pdf = Pdf::loadView('pdf.ticket', compact('reservation'))
+            ->setPaper('a4', 'landscape');
 
-        return $pdf->download('ticket-'.$reservation->reference.'.pdf');
+        return $pdf->download('ticket-' . $reservation->reference . '.pdf');
     }
 }

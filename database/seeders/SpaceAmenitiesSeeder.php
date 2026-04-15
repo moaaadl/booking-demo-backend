@@ -7,7 +7,6 @@ use App\Models\Space;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class SpaceAmenitiesSeeder extends Seeder
 {
@@ -36,10 +35,6 @@ class SpaceAmenitiesSeeder extends Seeder
             $organisateur = DB::table('organisateurs')->where('user_id', $user->id)->first();
         }
 
-        Schema::disableForeignKeyConstraints();
-        Space::truncate();
-        Amenity::truncate();
-        Schema::enableForeignKeyConstraints();
 
         $spacesData = [
             [
@@ -116,9 +111,9 @@ class SpaceAmenitiesSeeder extends Seeder
                 'latitude' => 35.780654,
                 'longitude' => -5.812365,
                 'photos' => json_encode([
-                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1',
-                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1',
-                    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2d/7e/c8/06/sky-garden-rooftop-terrace.jpg?w=900&h=500&s=1',
+                    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80',
+                    'https://images.unsplash.com/photo-1600607686527-6fb886090705?auto=format&fit=crop&q=80',
+                    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80',
                 ]),
                 'amenities' => [
                     ['icon' => 'wine', 'label' => 'Bar', 'value' => 'Bar complet aménagé'],
@@ -176,8 +171,15 @@ class SpaceAmenitiesSeeder extends Seeder
 
             $data['organisateur_id'] = $organisateur->user_id;
 
-            $space = Space::create($data);
-            $space->amenities()->createMany($amenities);
+            $space = Space::firstOrCreate(
+                ['title' => $data['title'], 'city' => $data['city']],
+                $data
+            );
+
+            // Only attach amenities if this is a fresh record
+            if ($space->wasRecentlyCreated) {
+                $space->amenities()->createMany($amenities);
+            }
         }
     }
 }
