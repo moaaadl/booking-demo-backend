@@ -15,6 +15,20 @@ class EventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $thumbnailStr = $this->image;
+        if ($thumbnailStr) {
+            if (str_contains($thumbnailStr, '/storage/')) {
+                $path = substr($thumbnailStr, strpos($thumbnailStr, '/storage/') + 9);
+                $thumbnail = asset('storage/' . $path);
+            } elseif (str_starts_with($thumbnailStr, 'http')) {
+                $thumbnail = $thumbnailStr;
+            } else {
+                $thumbnail = asset('storage/' . $thumbnailStr);
+            }
+        } else {
+            $thumbnail = null;
+        }
+
         return [
             'id' => $this->id,
             'title' => $this->titre,
@@ -31,7 +45,7 @@ class EventResource extends JsonResource
             'description' => $this->description,
             'status' => $this->statut,
             'organizer' => $this->organisateur ? $this->organisateur->name : null,
-            'cover_image' => $this->image,
+            'cover_image' => $thumbnail,
             'review_count' => $this->reviews_count ?? 0,
             'avg_rating' => $this->reviews_avg_rating ? round($this->reviews_avg_rating, 1) : 0,
         ];
