@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ResolvesOrganisateur;
 use App\Http\Controllers\Controller;
 use App\Models\PaiementEvenement;
 use Illuminate\Http\Request;
 
 class OrganizerPaymentController extends Controller
 {
+    use ResolvesOrganisateur;
     public function index(Request $request)
     {
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
 
         if (! $organisateur) {
             return response()->json(['data' => [], 'meta' => []]);

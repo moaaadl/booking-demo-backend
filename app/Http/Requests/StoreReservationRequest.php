@@ -25,7 +25,7 @@ class StoreReservationRequest extends FormRequest
         return [
             'evenement_id' => 'required|exists:evenements,id',
             'nb_tickets' => 'required|integer|min:1',
-            'methode_paiement' => 'required|in:stripe,paypal',
+            'methode_paiement' => 'required|in:stripe,paypal,gratuit',
         ];
     }
 }

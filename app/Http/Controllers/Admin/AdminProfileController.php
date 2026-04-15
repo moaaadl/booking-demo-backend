@@ -35,6 +35,7 @@ class AdminProfileController extends Controller
                     'email' => $user->email,
                     'phone' => $user->phone,
                     'role' => $user->role,
+                    'avatar' => $user->avatar ? asset('storage/' . $user->avatar) : null,
                 ],
                 'stats' => [
                     'utilisateurs' => $utilisateursCount,
@@ -42,6 +43,27 @@ class AdminProfileController extends Controller
                     'revenue' => $revenue,
                 ],
             ],
+        ], 200);
+    }
+
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        $request->validate([
+            'avatar' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+        ]);
+
+        $user = $request->user();
+
+        if ($request->hasFile('avatar')) {
+            $path = $request->file('avatar')->store('avatars', 'public');
+            $user->avatar = $path;
+            $user->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'avatar' => asset('storage/' . $user->avatar),
+            'message' => 'Image de profil mise à jour avec succès.',
         ], 200);
     }
 

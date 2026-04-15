@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ResolvesOrganisateur;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use Illuminate\Http\Request;
 
 class OrganizerNotificationController extends Controller
 {
+    use ResolvesOrganisateur;
     public function index(Request $request)
     {
         $userId = $request->user()->id;

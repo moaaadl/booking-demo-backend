@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\SpaceReservationConfirmedMail;
 use App\Models\ReservationEspace;
 use App\Models\Space;
+use App\Services\AdminBroadcastService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,22 @@ class ReservationEspaceController extends Controller
             'montant_total' => $total,
             'statut' => 'en_attente',
         ]);
+
+        // Broadcast real-time activity to admin dashboard
+        try {
+            $user = Auth::user();
+            $userName = $user?->name ?? 'Un utilisateur';
+            AdminBroadcastService::broadcastActivity([
+                'id'            => 'space_res_'.$reservation->id,
+                'type'          => 'info',
+                'color'         => 'blue',
+                'action'        => "R\u00e9servation d'espace \u00ab {$space->title} \u00bb par {$userName}",
+                'timestamp'     => $reservation->created_at->toIso8601String(),
+                'relative_time' => 'il y a quelques secondes',
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking
+        }
 
         return response()->json([
             'message' => 'Réservation créée avec succès',

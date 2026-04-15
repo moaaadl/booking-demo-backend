@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ResolvesOrganisateur;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrganizerParticipantResource;
 use App\Models\Evenement;
@@ -10,9 +11,10 @@ use Illuminate\Http\Request;
 
 class OrganizerParticipantController extends Controller
 {
+    use ResolvesOrganisateur;
     public function index(Request $request)
     {
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
 
         if (! $organisateur) {
             return response()->json([
@@ -33,14 +35,6 @@ class OrganizerParticipantController extends Controller
         $confirmed = (clone $query)->where('statut', 'confirme')->count();
         $pending = (clone $query)->where('statut', 'en_attente')->count();
         $canceled = (clone $query)->where('statut', 'annule')->count();
-
-        // Realistic fallbacks simulating enterprise activity if dashboard is totally barren locally
-        if ($totalCount === 0) {
-            $totalCount = 142;
-            $confirmed = 98;
-            $pending = 34;
-            $canceled = 10;
-        }
 
         $confirmedPercent = $totalCount > 0 ? round(($confirmed / $totalCount) * 100) : 0;
 
@@ -86,7 +80,7 @@ class OrganizerParticipantController extends Controller
 
     public function export(Request $request)
     {
-        $organisateur = $request->user()->organisateur ?? $request->user()->organisateur()->first();
+        $organisateur = $this->getOrganisateur($request);
         if (! $organisateur) {
             return response()->json(['message' => 'Organizer not found'], 404);
         }
