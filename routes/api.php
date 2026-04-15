@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ActivityFeedController;
 use App\Http\Controllers\Admin\AdminEventController;
 use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\AdminReservationController;
+use App\Http\Controllers\Admin\AdminSpaceController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RecentEventsController;
@@ -91,6 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/events/{id}/reviews', [ReviewController::class, 'store']);
     Route::get('/events/{id}/reviews/can-review', [ReviewController::class, 'canReview']);
     Route::post('/reservations', [ReservationController::class, 'store']);
+    Route::delete('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);
     Route::get('/reservations/{id}/ticket/download', [ReservationController::class, 'download']);
     Route::post('/space-reservations', [ReservationEspaceController::class, 'store']);
     Route::post('/space-reservations/{id}/checkout', [ReservationEspaceController::class, 'checkout']);
@@ -111,6 +113,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', [OrganizerDashboardController::class, 'index']);
         Route::get('/recent-events', [OrganizerDashboardController::class, 'recentEvents']);
         Route::get('/activity-feed', [OrganizerDashboardController::class, 'activityFeed']);
+        Route::get('/chart-data', [OrganizerDashboardController::class, 'chartData']);
         Route::get('/events', [OrganizerEventController::class, 'index']);
         Route::post('/events', [OrganizerEventController::class, 'store']);
         Route::post('/events/upload-image', [OrganizerEventController::class, 'uploadImage']);
@@ -179,7 +182,13 @@ Route::middleware('auth:sanctum')->group(function () {
         // Gestion du Profil Admin
         Route::get('/profile', [AdminProfileController::class, 'getProfile']);
         Route::put('/profile', [AdminProfileController::class, 'updateProfile']);
+        Route::post('/profile/avatar', [AdminProfileController::class, 'uploadAvatar']);
         Route::put('/password', [AdminProfileController::class, 'updatePassword']);
         Route::get('/logs/export', [AdminProfileController::class, 'exportLogs']);
+
+        // Gestion des espaces
+        Route::get('/spaces', [AdminSpaceController::class, 'index']);
+        Route::patch('/spaces/{id}/status', [AdminSpaceController::class, 'updateStatus']);
+        Route::delete('/spaces/{id}', [AdminSpaceController::class, 'destroy']);
     });
 });

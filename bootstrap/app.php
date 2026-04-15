@@ -23,31 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => CheckRole::class,
         ]);
 
-        // ─── CORS Configuration ───────────────────────────────────────────────
-        $middleware->statefulApi();
-
-        // ─── Add custom CORS headers for all responses ────────────────────────
-        $middleware->after(function ($request, $response) {
-            // Get frontend URLs from env
-            $frontendUrl = config('app.frontend_url') ?? 'https://eventefy-fr-git-dev-moaaadls-projects.vercel.app';
-            $localFrontend = 'http://localhost:5173';
-
-            // Set CORS headers
-            $response->headers->set('Access-Control-Allow-Origin', $frontendUrl);
-            $response->headers->set('Access-Control-Allow-Origin', $localFrontend);
-            $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-            $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-            $response->headers->set('Access-Control-Allow-Credentials', 'true');
-            $response->headers->set('Access-Control-Max-Age', '86400');
-
-            // Security headers
-            $response->headers->set('X-Content-Type-Options', 'nosniff');
-            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-            $response->headers->set('X-XSS-Protection', '1; mode=block');
-
-            return $response;
-        });
-
         $middleware->redirectGuestsTo(function ($request) {
             if ($request->is('api/*')) {
                 return null;

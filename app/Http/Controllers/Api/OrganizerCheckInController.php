@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\ResolvesOrganisateur;
 use App\Http\Controllers\Controller;
 use App\Models\Evenement;
 use App\Models\ReservationTicket;
@@ -10,12 +11,13 @@ use Illuminate\Http\Request;
 
 class OrganizerCheckInController extends Controller
 {
+    use ResolvesOrganisateur;
     /**
      * Return the organizer's upcoming / active events for the event selector.
      */
     public function events(Request $request)
     {
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
 
         if (! $organisateur) {
             return response()->json([]);
@@ -41,7 +43,7 @@ class OrganizerCheckInController extends Controller
     {
         $request->validate(['evenement_id' => 'required|exists:evenements,id']);
 
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
         if (! $organisateur) {
             return response()->json(['checked' => 0, 'total' => 0]);
         }
@@ -71,7 +73,7 @@ class OrganizerCheckInController extends Controller
             'evenement_id' => 'required|exists:evenements,id',
         ]);
 
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
         if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
@@ -117,7 +119,7 @@ class OrganizerCheckInController extends Controller
             'reservation_id' => 'required|exists:reservation_tickets,id',
         ]);
 
-        $organisateur = $request->user()->organisateur;
+        $organisateur = $this->getOrganisateur($request);
         if (! $organisateur) {
             return response()->json(['message' => 'Non autorisé.'], 403);
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AdminBroadcastService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +28,20 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
             'role' => 'client',
         ]);
+
+        // Broadcast real-time activity to admin dashboard
+        try {
+            AdminBroadcastService::broadcastActivity([
+                'id'            => 'user_'.$user->id,
+                'type'          => 'success',
+                'color'         => 'green',
+                'action'        => "Nouvel utilisateur inscrit : {$user->name}",
+                'timestamp'     => $user->created_at->toIso8601String(),
+                'relative_time' => 'il y a quelques secondes',
+            ]);
+        } catch (\Throwable) {
+            // Non-blocking — broadcast failure must not break registration
+        }
 
         return response()->json([
             'message' => 'User registered successfully.',

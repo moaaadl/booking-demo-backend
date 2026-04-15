@@ -41,7 +41,6 @@ class OrganizerEventResource extends JsonResource
             'participants_count' => $participantsCount,
             'capacity' => $capacity,
             'revenue' => $revenue,
-            'revenue_change' => '+12.5%',
             'is_sold_out' => $isSoldOut,
             'status' => strtolower($this->statut),
             'status_label' => $statusLabel,

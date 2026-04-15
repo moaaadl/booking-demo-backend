@@ -29,7 +29,7 @@ class Space extends Model
 
     public function reservations()
     {
-        return $this->hasMany(ReservationEspace::class, 'space_id');
+        return $this->hasMany(ReservationEspace::class, 'espace_id');
     }
 
     public function organisateur()

@@ -36,6 +36,7 @@ class AdminUserController extends Controller
             'reservationTickets as reservation_tickets_count',
             'reservationEspaces as reservation_espaces_count',
         ])
+            ->where('role', '!=', 'admin')
             ->when($search, fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")
@@ -55,10 +56,10 @@ class AdminUserController extends Controller
         $users = $query->latest()->paginate($perPage);
 
         $stats = [
-            'total' => User::count(),
+            'total' => User::where('role', '!=', 'admin')->count(),
             'clients' => User::where('role', 'client')->count(),
             'organisateurs' => User::where('role', 'organisateur')->count(),
-            'suspendus' => User::where('is_suspended', true)->count(),
+            'suspendus' => User::where('role', '!=', 'admin')->where('is_suspended', true)->count(),
         ];
 
         return response()->json([
