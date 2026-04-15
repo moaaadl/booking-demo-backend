@@ -83,6 +83,7 @@ class AdminBroadcastService
                         : null,
                     'revenue'   => $revenue,
                     'status'    => self::EVENT_STATUS_LABELS[$event->statut] ?? ucfirst((string) $event->statut),
+                    'statut_raw'=> $event->statut,
                     'sort_at'   => $event->created_at->timestamp,
                 ];
             });
