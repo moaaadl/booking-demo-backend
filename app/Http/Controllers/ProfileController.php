@@ -112,20 +112,7 @@ class ProfileController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
-        $request->validate([
-            'email'    => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
         $user = $request->user();
-
-        if ($request->email !== $user->email) {
-            return response()->json(['message' => 'Email ou mot de passe incorrect.'], 422);
-        }
-
-        if (!Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Email ou mot de passe incorrect.'], 422);
-        }
 
         if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
             Storage::disk('public')->delete($user->avatar);
