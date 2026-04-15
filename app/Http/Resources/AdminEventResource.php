@@ -11,9 +11,19 @@ class AdminEventResource extends JsonResource
     public function toArray(Request $request): array
     {
         // Resolve thumbnail URL
-        $thumbnail = $this->image
-            ? (str_starts_with($this->image, 'http') ? $this->image : asset('storage/'.$this->image))
-            : '/images/event-placeholder.jpg';
+        $thumbnailStr = $this->image;
+        if ($thumbnailStr) {
+            if (str_contains($thumbnailStr, '/storage/')) {
+                $path = substr($thumbnailStr, strpos($thumbnailStr, '/storage/') + 9);
+                $thumbnail = asset('storage/' . $path);
+            } elseif (str_starts_with($thumbnailStr, 'http')) {
+                $thumbnail = $thumbnailStr;
+            } else {
+                $thumbnail = asset('storage/' . $thumbnailStr);
+            }
+        } else {
+            $thumbnail = '/images/event-placeholder.jpg';
+        }
 
         // Status label + color mapping
         $statusMap = [

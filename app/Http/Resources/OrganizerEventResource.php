@@ -24,7 +24,20 @@ class OrganizerEventResource extends JsonResource
             $statusColor = '#EF4444'; // Red
         }
 
-        $thumbnail = $this->image ? (str_starts_with($this->image, 'http') ? $this->image : asset('storage/'.$this->image)) : '/images/event-placeholder.jpg';
+        $thumbnailStr = $this->image;
+        if ($thumbnailStr) {
+            if (str_contains($thumbnailStr, '/storage/')) {
+                // Ignore any hardcoded domain/localhost that was saved and rebuild the link dynamically
+                $path = substr($thumbnailStr, strpos($thumbnailStr, '/storage/') + 9);
+                $thumbnail = asset('storage/' . $path);
+            } elseif (str_starts_with($thumbnailStr, 'http')) {
+                $thumbnail = $thumbnailStr;
+            } else {
+                $thumbnail = asset('storage/' . $thumbnailStr);
+            }
+        } else {
+            $thumbnail = '/images/event-placeholder.jpg';
+        }
 
         $capacity = $this->capacite > 0 ? $this->capacite : 100;
         $participantsCount = (int) ($this->tickets_sold ?? 0);

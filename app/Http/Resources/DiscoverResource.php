@@ -15,6 +15,20 @@ class DiscoverResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $thumbnailStr = $this->image;
+        if ($thumbnailStr) {
+            if (str_contains($thumbnailStr, '/storage/')) {
+                $path = substr($thumbnailStr, strpos($thumbnailStr, '/storage/') + 9);
+                $thumbnail = asset('storage/' . $path);
+            } elseif (str_starts_with($thumbnailStr, 'http')) {
+                $thumbnail = $thumbnailStr;
+            } else {
+                $thumbnail = asset('storage/' . $thumbnailStr);
+            }
+        } else {
+            $thumbnail = null;
+        }
+
         return [
             'id' => $this->id,
             'type' => $this->categorie ? $this->categorie->slug : 'event',
@@ -32,7 +46,7 @@ class DiscoverResource extends JsonResource
             'description' => $this->description,
             'status' => $this->statut,
             'organizer' => $this->organisateur ? $this->organisateur->name : null,
-            'cover_image' => $this->image,
+            'cover_image' => $thumbnail,
         ];
     }
 }
