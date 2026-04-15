@@ -71,12 +71,22 @@ class AdminBroadcastService
                         : 0
                     );
 
+                $thumbnailUrl = null;
+                if ($event->image) {
+                    if (str_contains($event->image, '/storage/')) {
+                        $path = substr($event->image, strpos($event->image, '/storage/') + 9);
+                        $thumbnailUrl = asset('storage/' . $path);
+                    } elseif (str_starts_with($event->image, 'http')) {
+                        $thumbnailUrl = $event->image;
+                    } else {
+                        $thumbnailUrl = asset('storage/' . $event->image);
+                    }
+                }
+
                 return [
                     'id'        => 'event_'.$event->id,
                     'kind'      => 'event',
-                    'thumbnail' => $event->image
-                        ? (str_starts_with($event->image, 'http') ? $event->image : asset('storage/'.$event->image))
-                        : null,
+                    'thumbnail' => $thumbnailUrl,
                     'name'      => $event->titre,
                     'date'      => $event->date_debut
                         ? Carbon::parse($event->date_debut)->format('Y-m-d')
@@ -104,10 +114,22 @@ class AdminBroadcastService
                     $firstPhoto = is_array($decoded) && count($decoded) > 0 ? $decoded[0] : null;
                 }
 
+                $thumbnailUrl = null;
+                if ($firstPhoto) {
+                    if (str_contains($firstPhoto, '/storage/')) {
+                        $path = substr($firstPhoto, strpos($firstPhoto, '/storage/') + 9);
+                        $thumbnailUrl = asset('storage/' . $path);
+                    } elseif (str_starts_with($firstPhoto, 'http')) {
+                        $thumbnailUrl = $firstPhoto;
+                    } else {
+                        $thumbnailUrl = asset('storage/' . $firstPhoto);
+                    }
+                }
+
                 return [
                     'id'        => 'space_'.$space->id,
                     'kind'      => 'space',
-                    'thumbnail' => $firstPhoto,
+                    'thumbnail' => $thumbnailUrl,
                     'name'      => $space->title,
                     'date'      => $space->created_at->format('Y-m-d'),
                     'revenue'   => (float) $revenue,

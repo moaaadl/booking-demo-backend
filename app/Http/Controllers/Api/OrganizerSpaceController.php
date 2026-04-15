@@ -69,8 +69,37 @@ class OrganizerSpaceController extends Controller
             ->where('statut', '!=', 'annule')
             ->count();
 
+        $items = collect($spaces->items())->map(function ($space) {
+            $data = $space->toArray();
+            
+            // Append aggregate fields from query
+            $data['bookings_count'] = $space->bookings_count ?? 0;
+            $data['revenue'] = $space->revenue ?? 0;
+
+            $rawPhotos = is_string($space->photos) ? json_decode($space->photos, true) : $space->photos;
+            $photos = [];
+            if (is_array($rawPhotos)) {
+                foreach ($rawPhotos as $photoUrl) {
+                    if ($photoUrl) {
+                        if (str_contains($photoUrl, '/storage/')) {
+                            $path = substr($photoUrl, strpos($photoUrl, '/storage/') + 9);
+                            $photos[] = asset('storage/' . $path);
+                        } elseif (str_starts_with($photoUrl, 'http')) {
+                            $photos[] = $photoUrl;
+                        } else {
+                            $photos[] = asset('storage/' . $photoUrl);
+                        }
+                    }
+                }
+            }
+            $data['photos'] = empty($photos) && empty($rawPhotos) ? [] : (!empty($photos) ? $photos : $rawPhotos);
+            $data['cover_image'] = is_array($data['photos']) && count($data['photos']) > 0 ? $data['photos'][0] : null;
+            
+            return $data;
+        });
+
         return response()->json([
-            'data'  => $spaces->items(),
+            'data'  => $items,
             'meta'  => [
                 'current_page' => $spaces->currentPage(),
                 'last_page'    => $spaces->lastPage(),
