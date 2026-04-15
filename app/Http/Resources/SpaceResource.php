@@ -14,7 +14,23 @@ class SpaceResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $photos = is_string($this->photos) ? json_decode($this->photos, true) : $this->photos;
+        $rawPhotos = is_string($this->photos) ? json_decode($this->photos, true) : $this->photos;
+        $photos = [];
+
+        if (is_array($rawPhotos)) {
+            foreach ($rawPhotos as $photoUrl) {
+                if ($photoUrl) {
+                    if (str_contains($photoUrl, '/storage/')) {
+                        $path = substr($photoUrl, strpos($photoUrl, '/storage/') + 9);
+                        $photos[] = asset('storage/' . $path);
+                    } elseif (str_starts_with($photoUrl, 'http')) {
+                        $photos[] = $photoUrl;
+                    } else {
+                        $photos[] = asset('storage/' . $photoUrl);
+                    }
+                }
+            }
+        }
 
         return [
             'id' => $this->id,
