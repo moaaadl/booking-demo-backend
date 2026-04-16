@@ -45,7 +45,7 @@ class AdminEventController extends Controller
                 if ($status === 'actifs') {
                     return $q->whereIn('statut', ['publie', 'en_cours']);
                 } elseif ($status === 'en_attente') {
-                    return $q->where('statut', 'planifie');
+                    return $q->whereIn('statut', ['planifie', 'en_attente']);
                 } elseif ($status === 'signales') {
                     return $q->whereIn('statut', self::SIGNALES_STATUSES);
                 }
@@ -59,7 +59,7 @@ class AdminEventController extends Controller
         $stats = [
             'total' => Evenement::count(),
             'actifs' => Evenement::whereIn('statut', ['publie', 'en_cours'])->count(),
-            'en_attente' => Evenement::where('statut', 'planifie')->count(),
+            'en_attente' => Evenement::whereIn('statut', ['planifie', 'en_attente'])->count(),
             'signales' => Evenement::whereIn('statut', self::SIGNALES_STATUSES)->count(),
         ];
 
@@ -100,7 +100,7 @@ class AdminEventController extends Controller
     public function updateStatus(Request $request, int $id): JsonResponse
     {
         $request->validate([
-            'statut' => 'required|in:publie,planifie,en_cours,termine,annule,signale',
+            'statut' => 'required|in:publie,planifie,en_attente,en_cours,termine,annule,signale',
         ]);
 
         $event = Evenement::findOrFail($id);

@@ -19,7 +19,8 @@ class EvenementController extends Controller
         // Eager load the category and organizer
         $query = Evenement::with(['categorie', 'organisateur'])
             ->withCount('reviews')
-            ->withAvg('reviews', 'rating');
+            ->withAvg('reviews', 'rating')
+            ->whereIn('statut', ['publie', 'en_cours']);
 
         // 1. Category filter (Support both ID and category slug e.g. "musique")
         if ($request->has('category')) {
@@ -72,6 +73,7 @@ class EvenementController extends Controller
         $event = Evenement::with(['categorie', 'organisateur'])
             ->withCount('reviews')
             ->withAvg('reviews', 'rating')
+            ->whereIn('statut', ['publie', 'en_cours'])
             ->findOrFail($id);
 
         return new EventResource($event);
