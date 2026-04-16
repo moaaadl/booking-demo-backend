@@ -25,5 +25,5 @@ RUN chmod -R 777 storage bootstrap/cache
 # Expose port
 EXPOSE 10000
 
-# Start server
-CMD php artisan serve --host=0.0.0.0 --port=${PORT:-10000}
+# Start server (storage:link runs after the persistent disk is mounted)
+CMD php artisan storage:link --force 2>/dev/null; php artisan serve --host=0.0.0.0 --port=${PORT:-10000}

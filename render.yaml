@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: eventify-backend
+    env: docker
+    disk:
+      name: eventify-storage
+      mountPath: /var/www/storage/app/public
+      sizeGB: 1

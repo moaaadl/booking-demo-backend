@@ -39,11 +39,10 @@ class ProfileController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
-                Storage::disk('public')->delete($user->avatar);
-            }
-
-            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $result = cloudinary()->upload($request->file('avatar')->getRealPath(), [
+                'folder' => 'eventify/avatars',
+            ]);
+            $data['avatar'] = $result->getSecurePath();
         }
 
         $user->update([
