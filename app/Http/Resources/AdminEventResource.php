@@ -29,6 +29,7 @@ class AdminEventResource extends JsonResource
         $statusMap = [
             'publie' => ['label' => 'Publié',    'color' => '#10B981'],
             'planifie' => ['label' => 'Planifié',  'color' => '#F59E0B'],
+            'en_attente' => ['label' => 'En attente', 'color' => '#F59E0B'],
             'en_cours' => ['label' => 'En cours',  'color' => '#3B82F6'],
             'termine' => ['label' => 'Terminé',   'color' => '#6B7280'],
             'annule' => ['label' => 'Annulé',    'color' => '#EF4444'],

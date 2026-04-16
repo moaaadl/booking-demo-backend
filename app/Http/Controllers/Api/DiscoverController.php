@@ -22,7 +22,8 @@ class DiscoverController extends Controller
 
         $type = $request->input('type', 'all');
 
-        $query = Evenement::with(['categorie', 'organisateur']);
+        $query = Evenement::with(['categorie', 'organisateur'])
+            ->whereIn('statut', ['publie', 'en_cours']);
 
         // Filter by category slug if type is not "all"
         if ($type !== 'all') {
