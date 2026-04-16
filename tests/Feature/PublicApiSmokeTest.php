@@ -46,7 +46,7 @@ it('returns events collection with normalized fields', function () {
         'adresse' => 'Rue 123',
         'capacite' => 150,
         'prix' => 200,
-        'statut' => 'planifie',
+        'statut' => 'publie',
     ]);
 
     $response = $this->getJson('/api/events');
@@ -57,7 +57,7 @@ it('returns events collection with normalized fields', function () {
             'id' => $event->id,
             'title' => 'Festival Test',
             'city' => 'Casablanca',
-            'status' => 'planifie',
+            'status' => 'publie',
         ]);
 
     expect($response->json('data.0.remaining_seats'))->toBe(150);
