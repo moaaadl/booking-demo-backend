@@ -39,10 +39,11 @@ class ProfileController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            $result = cloudinary()->upload($request->file('avatar')->getRealPath(), [
-                'folder' => 'eventify/avatars',
-            ]);
-            $data['avatar'] = $result->getSecurePath();
+            $result = cloudinary()->uploadApi()->upload(
+                $request->file('avatar')->getRealPath(),
+                ['folder' => 'eventify/avatars']
+            );
+            $data['avatar'] = $result['secure_url'];
         }
 
         $user->update([

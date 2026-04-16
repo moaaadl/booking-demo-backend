@@ -92,11 +92,12 @@ class OrganizerEventController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $result = cloudinary()->upload($request->file('image')->getRealPath(), [
-                'folder' => 'eventify/events',
-            ]);
+            $result = cloudinary()->uploadApi()->upload(
+                $request->file('image')->getRealPath(),
+                ['folder' => 'eventify/events']
+            );
 
-            $url = $result->getSecurePath();
+            $url = $result['secure_url'];
 
             return response()->json([
                 'url'  => $url,

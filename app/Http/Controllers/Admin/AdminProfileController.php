@@ -55,10 +55,11 @@ class AdminProfileController extends Controller
         $user = $request->user();
 
         if ($request->hasFile('avatar')) {
-            $result = cloudinary()->upload($request->file('avatar')->getRealPath(), [
-                'folder' => 'eventify/avatars',
-            ]);
-            $user->avatar = $result->getSecurePath();
+            $result = cloudinary()->uploadApi()->upload(
+                $request->file('avatar')->getRealPath(),
+                ['folder' => 'eventify/avatars']
+            );
+            $user->avatar = $result['secure_url'];
             $user->save();
         }
 
