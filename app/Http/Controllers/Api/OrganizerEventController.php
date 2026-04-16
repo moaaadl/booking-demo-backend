@@ -95,7 +95,8 @@ class OrganizerEventController extends Controller
             $path = $request->file('image')->store('events/covers', 'public');
 
             return response()->json([
-                'url' => asset('storage/'.$path),
+                'url'  => asset('storage/'.$path),
+                'path' => $path,
             ]);
         }
 
