@@ -55,14 +55,16 @@ class AdminProfileController extends Controller
         $user = $request->user();
 
         if ($request->hasFile('avatar')) {
-            $path = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar = $path;
+            $result = cloudinary()->upload($request->file('avatar')->getRealPath(), [
+                'folder' => 'eventify/avatars',
+            ]);
+            $user->avatar = $result->getSecurePath();
             $user->save();
         }
 
         return response()->json([
             'success' => true,
-            'avatar' => asset('storage/' . $user->avatar),
+            'avatar' => $user->avatar,
             'message' => 'Image de profil mise à jour avec succès.',
         ], 200);
     }

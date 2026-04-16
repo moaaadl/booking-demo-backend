@@ -196,14 +196,15 @@ class OrganizerSpaceController extends Controller
         ]);
 
         if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('spaces', 'public');
+            $result = cloudinary()->upload($request->file('photo')->getRealPath(), [
+                'folder' => 'eventify/spaces',
+            ]);
 
-            $baseUrl = rtrim(str_replace('/api', '', config('app.url', 'http://127.0.0.1:8000')), '/');
-            $fullUrl  = "{$baseUrl}/storage/{$path}";
+            $url = $result->getSecurePath();
 
             return response()->json([
-                'url'  => $fullUrl,
-                'path' => $path,
+                'url'  => $url,
+                'path' => $url,
             ]);
         }
 
